@@ -1,0 +1,109 @@
+import { schema } from "../src/content/model";
+import { check, change } from "./change";
+export function github(token: string) {
+  async function api(path: string, body?: object, method = "POST") {
+    const res = await fetch(
+      "https://api.github.com/repos/krunpy0/deti-apofeoza/" + path,
+      {
+        method: body ? method : "GET",
+        headers: {
+          Authorization: "Bearer " + token,
+          "User-Agent": "deti-cms",
+          "Content-Type": "application/json",
+        },
+        body: body ? JSON.stringify(body) : undefined,
+      },
+    );
+    check(res.ok, res.status === 422 || res.status === 409 ? 409 : 502);
+    return res.json();
+  }
+  async function head() {
+    return api("commits/main");
+  }
+  async function read(match?: string) {
+    const { sha, commit } = await head();
+    if (match !== undefined) check(match === '"' + sha + '"', 409);
+    const docs = await Promise.all(
+      ["pages", "media", "events"].map(async (k) => {
+        const { content } = await api(
+          "contents/content/" + k + ".json?ref=" + sha,
+        );
+        return [
+          k,
+          JSON.parse(
+            new TextDecoder().decode(
+              Uint8Array.from(atob(content), (x) => x.charCodeAt(0)),
+            ),
+          ),
+        ];
+      }),
+    );
+    return {
+      sha,
+      tree: commit.tree.sha,
+      data: schema.parse(Object.fromEntries(docs)),
+    };
+  }
+  async function save(
+    revision: string,
+    method: string,
+    path: string,
+    input: unknown,
+  ) {
+    const current = await read(revision);
+    const { data, section, upload } = await change(
+      current.data,
+      method,
+      path,
+      input,
+    );
+    const entry = { mode: "100644", type: "blob" };
+    const tree: object[] = [
+      {
+        ...entry,
+        path: "content/" + section + ".json",
+        content: JSON.stringify(data[section], null, 2) + "\n",
+      },
+    ];
+    if (upload) {
+      const blob = await api("git/blobs", {
+        content: upload.content,
+        encoding: "base64",
+      });
+      tree.push({ ...entry, path: upload.path, sha: blob.sha });
+    }
+    const root = await api("git/trees", { base_tree: current.tree, tree });
+    const author = { name: "CMS", email: "cms@users.noreply.github.com" };
+    const { sha } = await api("git/commits", {
+      message: "CMS: " + section,
+      tree: root.sha,
+      parents: [current.sha],
+      author,
+      committer: author,
+    });
+    try {
+      await api("git/refs/heads/main", { sha, force: false }, "PATCH");
+    } catch (error) {
+      if ((await head()).sha !== sha) throw error;
+    }
+    return { sha, data };
+  }
+  async function get(id: string) {
+    check(/^[a-f0-9]{40}$/.test(id));
+    if ((await head()).sha !== id) return "Заменено новой версией";
+    const run = (
+      await api(
+        "actions/workflows/pages.yml/runs?event=push&branch=main&head_sha=" +
+          id,
+      )
+    ).workflow_runs[0];
+    return !run
+      ? "Сохранено в Git"
+      : run.status !== "completed"
+        ? "Сборка"
+        : run.conclusion === "success"
+          ? "Опубликовано"
+          : "Ошибка публикации";
+  }
+  return { read, save, get };
+}
