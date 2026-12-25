@@ -3,17 +3,27 @@
 import Image from "next/image";
 import { useState } from "react";
 
-const VIDEO_ID = "EDUO0AhPJVY";
+import { useContent } from "./content";
+import { asset, type Content } from "../src/content/model";
 
-export function Cover() {
+export function Cover({
+  video,
+}: {
+  video?: Content["media"]["videos"][number];
+}) {
+  const { media } = useContent().data;
+  const v =
+    video ??
+    media.videos.find((x) => x.id === media.featuredVideoId) ??
+    media.videos[0];
   const [playing, setPlaying] = useState(false);
 
   return (
     <div className="video">
       {playing ? (
         <iframe
-          src={`https://www.youtube.com/embed/${VIDEO_ID}?autoplay=1&rel=0`}
-          title="«Прости». Дети Апофеоза на ЗлатРокФесте 2026"
+          src={`https://www.youtube.com/embed/${v.youtube}?autoplay=1&rel=0`}
+          title={v.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
           allowFullScreen
@@ -23,13 +33,13 @@ export function Cover() {
           type="button"
           className="video-trigger"
           onClick={() => setPlaying(true)}
-          aria-label="Смотреть «Прости» на YouTube"
+          aria-label={"Смотреть " + v.title + " на YouTube"}
         >
           <Image
-            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/prosti.jpg`}
-            width={1280}
-            height={720}
-            alt="«Прости». Дети Апофеоза на ЗлатРокФесте 2026"
+            src={asset(v.image.src)}
+            width={v.image.width}
+            height={v.image.height}
+            alt={v.image.alt}
             loading="eager"
           />
           <span className="play" aria-hidden="true">

@@ -1,5 +1,6 @@
 "use client";
 
+import { Text, useContent } from "./content";
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
@@ -12,6 +13,7 @@ function ramp(p: number, start: number, end: number) {
 }
 
 export function Hero() {
+  const { media } = useContent().data;
   const track = useRef<HTMLDivElement>(null);
   const stage = useRef<HTMLDivElement>(null);
   const promo = useRef<HTMLDivElement>(null);
@@ -248,11 +250,19 @@ export function Hero() {
             <Cover />
             <div className="intro">
               <p>
-                🤍 Йоу, нефоры и нефорята!
+                <Text name="hero.intro" />
                 <br />
-                Ловите «Прости» со ЗлатРокФеста 2026
+                {media.featuredVideoId ===
+                "ae171ed0-5456-4cce-a781-414479688801" ? (
+                  <Text name="hero.video" />
+                ) : (
+                  media.videos.find((v) => v.id === media.featuredVideoId)
+                    ?.caption
+                )}
               </p>
-              <Link href="/media#prosti">Все видео →</Link>
+              <Link href="/media#videos">
+                <Text name="hero.more" />
+              </Link>
             </div>
           </div>
         </div>

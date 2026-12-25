@@ -1,3 +1,4 @@
+import { Text } from "./content";
 import Link from "next/link";
 import { EventPoster } from "./event";
 import { Hero } from "./hero";
@@ -8,13 +9,18 @@ export default function Home() {
       <Hero />
       <EventPoster />
       <section className="wrap section about">
-        <h2>О группе</h2>
+        <h2>
+          <Text name="home.about" />
+        </h2>
         <p>
-          Мы — «Дети Апофеоза» из Миасса. Играем поп-рок и поп-панк. Здесь
-          собрали наши выступления и ближайшие даты.
+          <Text name="home.body" />
         </p>
-        <Link href="/media#portraits">Фотографии →</Link>
-        <Link href="/contacts">Связаться с группой →</Link>
+        <Link href="/media#portraits">
+          <Text name="home.photos" />
+        </Link>
+        <Link href="/contacts">
+          <Text name="home.contact" />
+        </Link>
       </section>
     </>
   );

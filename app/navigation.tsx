@@ -1,16 +1,17 @@
 "use client";
 
+import { Text } from "./content";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { useRef, useState } from "react";
 
 const routes = [
-  ["/", "Главная"],
-  ["/concerts", "Концерты"],
-  ["/media", "Медиа"],
-  ["/contacts", "Контакты"],
-];
+  ["/", "nav.home"],
+  ["/concerts", "nav.events"],
+  ["/media", "nav.media"],
+  ["/contacts", "nav.contacts"],
+] as const;
 const networks = [
   ["vk", "ВКонтакте", "https://vk.com/childrenofapotheosis"],
   ["telegram", "Telegram", "https://t.me/Deti_Apofeoza"],
@@ -94,7 +95,7 @@ function Menu({ path }: { path: string }) {
               key={url}
               aria-current={path === url ? "page" : undefined}
             >
-              {label}
+              {<Text name={label} />}
             </Link>
           ))}
         </nav>
@@ -115,11 +116,11 @@ export function Footer() {
       <div className="wrap">
         <div>
           <Brand />
-          Миасс
+          <Text name="footer.city" />
         </div>
         {path !== "/" && (
           <Link href={path === "/contacts" ? "#contact" : "/contacts"}>
-            Пригласить группу
+            <Text name="footer.invite" />
           </Link>
         )}
         <Socials />

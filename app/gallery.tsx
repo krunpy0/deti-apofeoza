@@ -3,8 +3,14 @@
 import Image from "next/image";
 import { useRef, useState } from "react";
 
-type Photo = { src: string; alt: string; width: number; height: number };
-export function Gallery({ photos }: { photos: readonly [Photo, ...Photo[]] }) {
+type Photo = {
+  caption?: string;
+  src: string;
+  alt: string;
+  width: number;
+  height: number;
+};
+export function Gallery({ photos }: { photos: readonly Photo[] }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const start = useRef(0);
   const [selected, setSelected] = useState(0);
@@ -37,7 +43,12 @@ export function Gallery({ photos }: { photos: readonly [Photo, ...Photo[]] }) {
             aria-label={`Увеличить: ${photo.alt}`}
             onClick={() => show(i)}
           >
-            <Image {...photo} alt={photo.alt} />
+            <Image
+              src={photo.src}
+              width={photo.width}
+              height={photo.height}
+              alt={photo.alt}
+            />
           </button>
         ))}
       </div>
@@ -61,7 +72,12 @@ export function Gallery({ photos }: { photos: readonly [Photo, ...Photo[]] }) {
         <button className="close" onClick={close} aria-label="Закрыть">
           ×
         </button>
-        <Image {...current} alt={current.alt} />
+        <Image
+          src={current.src}
+          width={current.width}
+          height={current.height}
+          alt={current.alt}
+        />
         <div className="caption">
           {photos.length > 1 && (
             <button aria-label="Назад" onClick={() => move(-1)}>
@@ -69,7 +85,7 @@ export function Gallery({ photos }: { photos: readonly [Photo, ...Photo[]] }) {
             </button>
           )}
           <p>
-            {current.alt}
+            {current.caption || current.alt}
             <br />
             {selected + 1} / {photos.length}
           </p>

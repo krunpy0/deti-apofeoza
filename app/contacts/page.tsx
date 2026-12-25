@@ -1,3 +1,4 @@
+import { Text } from "../content";
 import { Socials } from "../navigation";
 export const metadata = { title: "Контакты" };
 export default function Contacts() {
@@ -5,19 +6,27 @@ export default function Contacts() {
     <>
       <section id="contact" className="band">
         <div className="wrap">
-          <h1>Контакты</h1>
+          <h1>
+            <Text name="contacts.title" />
+          </h1>
           <h2>
-            Пригласить
+            <Text name="contacts.first" />
             <br />
-            группу
+            <Text name="contacts.second" />
           </h2>
-          <p>Напишите, где и когда пройдёт концерт.</p>
+          <p>
+            <Text name="contacts.body" />
+          </p>
           <Socials labels />
         </div>
       </section>
       <section className="wrap section press">
-        <h2>О группе</h2>
-        <p>«Дети Апофеоза» — группа из Миасса. Играют поп-рок и поп-панк.</p>
+        <h2>
+          <Text name="contacts.about" />
+        </h2>
+        <p>
+          <Text name="contacts.press" />
+        </p>
       </section>
     </>
   );

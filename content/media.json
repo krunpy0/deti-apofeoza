@@ -1,0 +1,32 @@
+{
+  "schemaVersion": 1,
+  "featuredVideoId": "ae171ed0-5456-4cce-a781-414479688801",
+  "videos": [
+    {
+      "id": "ae171ed0-5456-4cce-a781-414479688801",
+      "title": "«Прости»",
+      "caption": "«Прости» · ЗлатРокФест 2026",
+      "youtube": "EDUO0AhPJVY",
+      "image": {
+        "id": "ae171ed0-5456-4cce-a781-414479688802",
+        "src": "/images/prosti.jpg",
+        "alt": "«Прости». Дети Апофеоза на ЗлатРокФесте 2026",
+        "width": 1280,
+        "height": 720
+      }
+    }
+  ],
+  "photos": [
+    {
+      "id": "ae171ed0-5456-4cce-a781-414479688803",
+      "caption": "Студийный портрет с клавишами",
+      "image": {
+        "id": "ae171ed0-5456-4cce-a781-414479688804",
+        "src": "/images/keys.jpg",
+        "alt": "Студийный портрет с клавишами",
+        "width": 720,
+        "height": 1280
+      }
+    }
+  ]
+}

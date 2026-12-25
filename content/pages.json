@@ -1,0 +1,31 @@
+{
+  "schemaVersion": 1,
+  "texts": {
+    "home.about": "О группе",
+    "home.body": "Мы — «Дети Апофеоза» из Миасса. Играем поп-рок и поп-панк. Здесь собрали наши выступления и ближайшие даты.",
+    "home.photos": "Фотографии →",
+    "home.contact": "Связаться с группой →",
+    "hero.intro": "🤍 Йоу, нефоры и нефорята!",
+    "hero.video": "Ловите «Прости» со ЗлатРокФеста 2026",
+    "hero.more": "Все видео →",
+    "contacts.title": "Контакты",
+    "contacts.first": "Пригласить",
+    "contacts.second": "группу",
+    "contacts.body": "Напишите, где и когда пройдёт концерт.",
+    "contacts.about": "О группе",
+    "contacts.press": "«Дети Апофеоза» — группа из Миасса. Играют поп-рок и поп-панк.",
+    "media.title": "Медиа",
+    "media.photos": "Портреты",
+    "events.title": "Концерты",
+    "events.empty": "Новых дат пока нет.",
+    "events.archive": "Прошедшие выступления",
+    "events.more": "Подробнее",
+    "events.all": "Вся афиша →",
+    "footer.city": "Миасс",
+    "footer.invite": "Пригласить группу",
+    "nav.home": "Главная",
+    "nav.events": "Концерты",
+    "nav.media": "Медиа",
+    "nav.contacts": "Контакты"
+  }
+}
