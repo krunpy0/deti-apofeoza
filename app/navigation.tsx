@@ -24,7 +24,7 @@ export function Socials({ labels = false }: { labels?: boolean }) {
         <a key={icon} href={url} aria-label={name}>
           <Image
             loading="eager"
-            src={`/images/${icon}.svg`}
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/${icon}.svg`}
             alt=""
             width={30}
             height={30}
@@ -40,7 +40,7 @@ function Brand() {
   return (
     <Link className="brand" href="/">
       <Image
-        src="/images/word.png"
+        src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/word.png`}
         alt="Дети Апофеоза"
         width={180}
         height={35}

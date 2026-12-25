@@ -30,13 +30,13 @@ export function EventPoster({ full = false }: { full?: boolean }) {
             <Gallery
               photos={[
                 {
-                  src: "/images/pavel.jpg",
+                  src: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/pavel.jpg`,
                   alt: "Павел Ененко. В кругу друзей",
                   width: 1000,
                   height: 1000,
                 },
                 {
-                  src: "/images/max.jpg",
+                  src: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/max.jpg`,
                   alt: "Макс Рязанов. В кругу друзей",
                   width: 1000,
                   height: 1000,

@@ -18,7 +18,7 @@ export default function Concerts() {
           <Gallery
             photos={[
               {
-                src: "/images/pobeda.jpg",
+                src: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/pobeda.jpg`,
                 alt: "Афиша выступления в ДК «Победа», Златоуст",
                 width: 1280,
                 height: 1280,

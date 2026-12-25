@@ -17,7 +17,7 @@ export default function Media() {
           <Gallery
             photos={[
               {
-                src: "/images/keys.jpg",
+                src: `${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/keys.jpg`,
                 alt: "Студийный портрет с клавишами",
                 width: 720,
                 height: 1280,

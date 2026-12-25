@@ -184,7 +184,7 @@ export function Hero() {
         <div className="opening">
           <Image
             className="static"
-            src="/images/hero.png"
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/hero.png`}
             alt=""
             fill
             preload
@@ -194,7 +194,7 @@ export function Hero() {
               <Image
                 key={layer}
                 className={layer}
-                src={`/images/${layer}.webp`}
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/${layer}.webp`}
                 alt=""
                 fill
                 loading="eager"
@@ -258,7 +258,7 @@ export function Hero() {
         </div>
         <Image
           className="mark"
-          src="/images/mark.png"
+          src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/mark.png`}
           width={1344}
           height={756}
           alt=""

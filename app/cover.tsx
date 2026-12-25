@@ -26,7 +26,7 @@ export function Cover() {
           aria-label="Смотреть «Прости» на YouTube"
         >
           <Image
-            src="/images/prosti.jpg"
+            src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/prosti.jpg`}
             width={1280}
             height={720}
             alt="«Прости». Дети Апофеоза на ЗлатРокФесте 2026"
