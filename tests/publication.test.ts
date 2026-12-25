@@ -94,6 +94,7 @@ test("publish multiple media changes and uploads in one PUT", async () => {
   const id2 = crypto.randomUUID();
   const pic1 = crypto.randomUUID();
   const pic2 = crypto.randomUUID();
+  const originalPhotos = structuredClone(c.media.photos);
   const next = {
     ...c.media,
     photos: [
@@ -115,9 +116,12 @@ test("publish multiple media changes and uploads in one PUT", async () => {
     files: { [pic1]: imgA, [pic2]: imgB },
   });
   assert.equal(r.uploads.length, 2);
-  assert.equal(r.data.media.photos.length, 3);
-  assert.equal(r.data.media.photos[1].image.width, 80);
-  assert.equal(r.data.media.photos[2].image.width, 90);
+  const photos = r.data.media.photos;
+  assert.deepEqual(photos.slice(0, originalPhotos.length), originalPhotos);
+  assert.deepEqual(
+    photos.slice(originalPhotos.length).map(({ id, image }) => [id, image.width]),
+    [[id1, 80], [id2, 90]],
+  );
 });
 test("publish pages, events and media together in one PUT all", async () => {
   const c = files.read();
