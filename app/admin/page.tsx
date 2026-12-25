@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Media } from "../../src/admin/media";
 import { Events } from "../../src/admin/events";
 import { Context } from "../content";
 import { fields, schema } from "../../src/content/model";
@@ -265,6 +266,9 @@ export default function Admin() {
             )}
             {tab === "Афиша" && (
               <Events data={snap.data} dirty={dirty} save={save} />
+            )}
+            {tab === "Медиа" && (
+              <Media data={snap.data} dirty={dirty} save={save} />
             )}
           </fieldset>
         </Context.Provider>
