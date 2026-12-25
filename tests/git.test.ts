@@ -17,11 +17,21 @@ test("reject unknown fields and deletion of featured clip", async () => {
     change(c, "DELETE", "media/" + c.media.featuredVideoId, { value: null }),
   );
 });
-test("parse simple webp, reject trailing bytes", async () => {
+test("parse simple and extended webp, reject trailing bytes", async () => {
   const bytes = await sharp("public/images/keys.jpg")
     .resize(100)
     .webp()
     .toBuffer();
   assert.equal((await webp(bytes.toString("base64"))).width, 100);
   await assert.rejects(webp(Buffer.concat([bytes, bytes]).toString("base64")));
+  const extended = await sharp("public/images/keys.jpg")
+    .resize(100)
+    .withIccProfile("srgb")
+    .webp()
+    .toBuffer();
+  assert.equal(extended.subarray(12, 16).toString(), "VP8X");
+  assert.equal((await webp(extended.toString("base64"))).width, 100);
+  await assert.rejects(
+    webp(Buffer.concat([extended, Buffer.from([0])]).toString("base64")),
+  );
 });

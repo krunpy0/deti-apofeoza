@@ -34,9 +34,9 @@ export function Upload({ on }: { on: (i: Picture) => void }) {
         type="file"
         accept="image/png,image/jpeg,image/webp"
         onChange={async (e) => {
-          const file = e.target.files?.[0];
+          const input = e.currentTarget;
+          const file = input.files?.[0];
           if (!file) return;
-          e.target.value = "";
           set("Обработка…");
           try {
             if (
@@ -74,6 +74,7 @@ export function Upload({ on }: { on: (i: Picture) => void }) {
             }
             throw Error();
           } catch {
+            input.value = "";
             set(
               "Не удалось обработать файл. Выберите снимок до 25 МБ или уменьшите разрешение.",
             );

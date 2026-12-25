@@ -4,6 +4,27 @@ import { youtube } from "../content/youtube";
 export function check(valid: unknown, status = 400): asserts valid {
   if (!valid) throw new Response(null, { status });
 }
+function vp8(b: Uint8Array, v: DataView, offset: number, size: number) {
+  check(
+    size >= 10 &&
+      !(b[offset] & 1) &&
+      b[offset + 3] === 157 &&
+      b[offset + 4] === 1 &&
+      b[offset + 5] === 42,
+  );
+  return {
+    width: v.getUint16(offset + 6, true) & 16383,
+    height: v.getUint16(offset + 8, true) & 16383,
+  };
+}
+function vp8l(b: Uint8Array, v: DataView, offset: number, size: number) {
+  check(size >= 5 && b[offset] === 47 && !(b[offset + 4] & 224));
+  const n = v.getUint32(offset + 1, true);
+  return {
+    width: 1 + (n & 16383),
+    height: 1 + ((n >>> 14) & 16383),
+  };
+}
 export async function webp(base64: string) {
   const b = Uint8Array.from(atob(base64), (c) => c.charCodeAt(0));
   const v = new DataView(b.buffer);
@@ -15,18 +36,46 @@ export async function webp(base64: string) {
       tag(8) === "WEBP" &&
       v.getUint32(4, true) + 8 === b.length,
   );
+  const first = tag(12);
   const size = v.getUint32(16, true);
-  check(size + (size % 2) + 20 === b.length);
-  let width, height;
-  if (tag(12) === "VP8 ") {
-    check(!(b[20] & 1) && b[23] === 157 && b[24] === 1 && b[25] === 42);
-    width = v.getUint16(26, true) & 16383;
-    height = v.getUint16(28, true) & 16383;
+  let width: number, height: number;
+  if (first === "VP8 " || first === "VP8L") {
+    check(size + (size % 2) + 20 === b.length);
+    ({ width, height } =
+      first === "VP8 " ? vp8(b, v, 20, size) : vp8l(b, v, 20, size));
   } else {
-    check(tag(12) === "VP8L" && b[20] === 47 && !(b[24] & 224));
-    const n = v.getUint32(21, true);
-    width = 1 + (n & 16383);
-    height = 1 + ((n >>> 14) & 16383);
+    check(
+      first === "VP8X" &&
+        size === 10 &&
+        !(b[20] & 0xc3) &&
+        !b[21] &&
+        !b[22] &&
+        !b[23],
+    );
+    width = 1 + (b[24] | (b[25] << 8) | (b[26] << 16));
+    height = 1 + (b[27] | (b[28] << 8) | (b[29] << 16));
+    let offset = 30;
+    let frames = 0;
+    while (offset < b.length) {
+      check(offset + 8 <= b.length);
+      const chunk = tag(offset);
+      const chunkSize = v.getUint32(offset + 4, true);
+      const dataOffset = offset + 8;
+      const next = dataOffset + chunkSize + (chunkSize % 2);
+      check(next <= b.length);
+      if (chunk === "VP8 " || chunk === "VP8L") {
+        const dim =
+          chunk === "VP8 "
+            ? vp8(b, v, dataOffset, chunkSize)
+            : vp8l(b, v, dataOffset, chunkSize);
+        check(dim.width === width && dim.height === height);
+        frames++;
+      } else {
+        check(["ICCP", "ALPH", "EXIF", "XMP "].includes(chunk));
+      }
+      offset = next;
+    }
+    check(offset === b.length && frames === 1);
   }
   check(width && height && Math.max(width, height) <= 2000);
   const hash = Array.from(
