@@ -1,0 +1,129 @@
+"use client";
+
+import Link from "next/link";
+import Image from "next/image";
+import { usePathname } from "next/navigation";
+import { useRef, useState } from "react";
+
+const routes = [
+  ["/", "Главная"],
+  ["/concerts", "Концерты"],
+  ["/media", "Медиа"],
+  ["/contacts", "Контакты"],
+];
+const networks = [
+  ["vk", "ВКонтакте", "https://vk.com/childrenofapotheosis"],
+  ["telegram", "Telegram", "https://t.me/Deti_Apofeoza"],
+  ["youtube", "YouTube", "https://www.youtube.com/@deti_apofeoza"],
+];
+
+export function Socials({ labels = false }: { labels?: boolean }) {
+  return (
+    <div className={labels ? "channels" : "icons"}>
+      {networks.map(([icon, name, url]) => (
+        <a key={icon} href={url} aria-label={name}>
+          <Image
+            loading="eager"
+            src={`/images/${icon}.svg`}
+            alt=""
+            width={30}
+            height={30}
+          />
+          {labels && name}
+        </a>
+      ))}
+    </div>
+  );
+}
+
+function Brand() {
+  return (
+    <Link className="brand" href="/">
+      <Image
+        src="/images/word.png"
+        alt="Дети Апофеоза"
+        width={180}
+        height={35}
+        loading="eager"
+      />
+    </Link>
+  );
+}
+
+function Menu({ path }: { path: string }) {
+  const [open, setOpen] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  return (
+    <header
+      onKeyDown={(e) => {
+        if (e.key === "Escape" && open) {
+          setOpen(false);
+          toggle.current?.focus();
+        }
+      }}
+      onBlur={(e) => {
+        if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+      onClick={(e) => {
+        if (e.target instanceof Element && e.target.closest("a"))
+          setOpen(false);
+      }}
+    >
+      <Brand />
+      <button
+        ref={toggle}
+        className="toggle"
+        aria-label={open ? "Закрыть меню" : "Открыть меню"}
+        aria-expanded={open}
+        aria-controls="menu"
+        onClick={() => setOpen(!open)}
+      >
+        <svg width="24" height="24" viewBox="0 0 24 24" aria-hidden="true">
+          <path
+            stroke="currentColor"
+            strokeWidth="2"
+            d={open ? "M4 4L20 20M4 20L20 4" : "M1 6H23M1 12H23M1 18H23"}
+          />
+        </svg>
+      </button>
+      <div id="menu" data-open={open}>
+        <nav aria-label="Основное меню">
+          {routes.map(([url, label]) => (
+            <Link
+              href={url}
+              key={url}
+              aria-current={path === url ? "page" : undefined}
+            >
+              {label}
+            </Link>
+          ))}
+        </nav>
+        <Socials />
+      </div>
+    </header>
+  );
+}
+
+export function Header() {
+  const path = usePathname();
+  return <Menu key={path} path={path} />;
+}
+export function Footer() {
+  const path = usePathname();
+  return (
+    <footer>
+      <div className="wrap">
+        <div>
+          <Brand />
+          Миасс
+        </div>
+        {path !== "/" && (
+          <Link href={path === "/contacts" ? "#contact" : "/contacts"}>
+            Пригласить группу
+          </Link>
+        )}
+        <Socials />
+      </div>
+    </footer>
+  );
+}

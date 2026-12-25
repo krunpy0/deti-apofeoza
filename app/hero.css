@@ -1,0 +1,148 @@
+.track {
+  background: #000;
+}
+.opening,
+.release {
+  height: 100svh;
+  position: relative;
+  overflow: clip;
+}
+.opening img {
+  object-fit: cover;
+}
+.opening {
+  background: #000;
+}
+.static,
+.layers {
+  opacity: 0.7;
+}
+.mark {
+  filter: brightness(0.7);
+}
+.intro a {
+  padding-block: 10px;
+}
+.intro p {
+  padding-block: 2px;
+}
+
+.skip {
+  position: absolute;
+  bottom: 16px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  opacity: var(--arrow, 1);
+}
+.layers,
+.mark,
+.mask {
+  display: none;
+}
+.release {
+  display: grid;
+  place-items: center;
+  padding-top: var(--header);
+  min-height: fit-content;
+  outline: none;
+}
+.feature {
+  width: min(1200px, 100vw, (100svh - var(--header) - 112px) * 16/9);
+  min-width: min(100vw, 450px);
+}
+.feature > a {
+  display: block;
+}
+.feature img {
+  width: 100%;
+}
+.intro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  margin: 20px auto;
+  width: min(100%, 100vw - 2 * var(--gutter));
+}
+@media (max-width: 767px) {
+  .intro {
+    align-items: start;
+    flex-direction: column;
+  }
+  .feature {
+    min-width: 100vw;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-height: 480px) {
+  .moving {
+    height: 220svh;
+  }
+  .moving .stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    overflow: clip;
+  }
+  .moving .static,
+  .through .opening,
+  .through .mark {
+    display: none;
+  }
+  .moving .layers,
+  .moving .mask,
+  .moving .stage:not(.through) .mark {
+    display: block;
+    position: absolute;
+  }
+  .layers {
+    inset: 0;
+  }
+  .wings {
+    transform: scale(var(--far));
+  }
+  .angel {
+    transform: translateX(calc(-1 * var(--drift))) scale(var(--near));
+    mask-image: radial-gradient(
+      ellipse 18% 65% at 50% 45%,
+      black 60%,
+      transparent 100%
+    );
+  }
+  .mark {
+    left: calc(50% + var(--drift));
+    top: var(--center);
+    width: 1344px;
+    max-width: none;
+    transform-origin: 50% 65.079365%;
+    transform: var(--emblem);
+    pointer-events: none;
+  }
+  .moving .release {
+    position: absolute;
+    inset: 0;
+    background: black;
+  }
+  .moving .stage:not(.through) .release {
+    clip-path: url(#opening);
+    opacity: var(--window);
+    pointer-events: none;
+  }
+  .moving .feature img {
+    transform: var(--poster);
+  }
+  .moving .intro {
+    opacity: var(--text);
+  }
+}
+@media (min-height: 480px) and (max-width: 767px) {
+  .moving {
+    height: 170svh;
+  }
+  .angel {
+    display: none;
+  }
+}
