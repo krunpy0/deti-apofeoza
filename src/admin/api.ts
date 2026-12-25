@@ -4,7 +4,7 @@ export type Save = (
   method: string,
   path: string,
   value: unknown,
-  file?: string,
+  file?: string | Record<string, string>,
 ) => Promise<void>;
 export type Panel = { data: Content; save: Save; dirty: (v: boolean) => void };
 

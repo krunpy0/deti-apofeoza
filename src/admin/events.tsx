@@ -1,13 +1,29 @@
 import { useState } from "react";
-import { event, past, type Show } from "../content/model";
+import { event, past, type Content, type Show } from "../content/model";
 import { Poster } from "../../app/event";
 import { Field, Upload, encode, Actions } from "./forms";
-import type { Panel } from "./api";
-export function Events({ data, dirty, save }: Panel) {
+type Props = {
+  draft: Content["events"];
+  onDraft: (next: Content["events"]) => void;
+  changed: boolean;
+  canPublish: boolean;
+  onPublish: () => void;
+  onReset: () => void;
+  dirty: (v: boolean) => void;
+};
+export function Events({
+  draft,
+  onDraft,
+  changed,
+  canPublish,
+  onPublish,
+  onReset,
+  dirty,
+}: Props) {
   const [archive, toggle] = useState(false);
   const [e, set] = useState<Show>();
   const [now] = useState(() => new Date());
-  const all = data.events.events;
+  const all = draft.events;
   if (!e)
     return (
       <>
@@ -21,26 +37,38 @@ export function Events({ data, dirty, save }: Panel) {
               {v}
             </button>
           ))}
-          <button
-            className="save"
-            onClick={() =>
-              set({
-                id: crypto.randomUUID(),
-                title: "",
-                start: "",
-                zone: "Asia/Yekaterinburg",
-                city: "Миасс",
-                venue: "",
-                address: "",
-                short: "",
-                description: "",
-                links: [],
-                images: [],
-              })
-            }
-          >
-            Добавить концерт
-          </button>
+          <div className="actions">
+            <button disabled={!changed} onClick={onReset}>
+              Отменить всё
+            </button>
+            <button
+              className="secondary"
+              onClick={() =>
+                set({
+                  id: crypto.randomUUID(),
+                  title: "",
+                  start: "",
+                  zone: "Asia/Yekaterinburg",
+                  city: "Миасс",
+                  venue: "",
+                  address: "",
+                  short: "",
+                  description: "",
+                  links: [],
+                  images: [],
+                })
+              }
+            >
+              Добавить концерт
+            </button>
+            <button
+              className="save"
+              disabled={!canPublish}
+              onClick={onPublish}
+            >
+              Опубликовать
+            </button>
+          </div>
         </div>
         {!all.some((x) => past(x, now) === archive) && (
           <p>В этом разделе пока нет концертов.</p>
@@ -61,12 +89,10 @@ export function Events({ data, dirty, save }: Panel) {
     dirty(true);
     set(v);
   };
-  const file = e.images.find((i) => i.src.startsWith("data:"));
   const value = { ...e, images: e.images.map(encode) };
   const valid =
     event.safeParse({ ...value, images: [] }).success &&
     e.images.every((i) => i.alt.trim() && i.alt.length <= 120);
-  const path = "events/" + e.id;
   return (
     <div className="work">
       <section>
@@ -135,7 +161,7 @@ export function Events({ data, dirty, save }: Panel) {
             </button>
           </div>
         ))}
-        {!file && e.images.length < 10 && (
+        {e.images.length < 10 && (
           <Upload on={(i) => update({ ...e, images: [...e.images, i] })} />
         )}
         {!valid && (
@@ -147,15 +173,28 @@ export function Events({ data, dirty, save }: Panel) {
             set(undefined);
             dirty(false);
           }}
-          remove={exists ? () => save("DELETE", path, null) : undefined}
-          submit={() =>
-            save(
-              exists ? "PUT" : "POST",
-              exists ? path : "events",
-              value,
-              file?.src.split(",")[1],
-            )
+          remove={
+            exists
+              ? () => {
+                  onDraft({
+                    ...draft,
+                    events: draft.events.filter((x) => x.id !== e.id),
+                  });
+                  dirty(false);
+                  set(undefined);
+                }
+              : undefined
           }
+          submit={() => {
+            onDraft({
+              ...draft,
+              events: exists
+                ? draft.events.map((x) => (x.id === e.id ? e : x))
+                : [...draft.events, e],
+            });
+            dirty(false);
+            set(undefined);
+          }}
         />
       </section>
       <section>

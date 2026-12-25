@@ -4,9 +4,10 @@ import { usePathname } from "next/navigation";
 import { Media } from "../../src/admin/media";
 import { Events } from "../../src/admin/events";
 import { Context } from "../content";
-import { fields, schema, asset } from "../../src/content/model";
+import { fields, schema, asset, type Content } from "../../src/content/model";
 import { github, repository } from "../../src/admin/git";
 import { explain, type Snapshot, type Save } from "../../src/admin/api";
+import { stage } from "../../src/admin/forms";
 import { Brand } from "../navigation";
 import "./style.css";
 const routes = ["/", "/concerts/", "/media/", "/contacts/"];
@@ -30,15 +31,28 @@ export default function Admin() {
   const [git, connect] = useState<ReturnType<typeof github>>();
   const [message, report] = useState("");
   const [busy, lock] = useState(false);
-  const [pending, dirty] = useState(false);
+  const [editing, setEditing] = useState(false);
   const [publication, track] = useState("");
   const [status, show] = useState("");
   const [page, go] = useState("/");
   const [mobile, narrow] = useState(false);
   const [edit, mode] = useState(true);
   const [draft, update] = useState<Partial<Record<Field, string>>>({});
+  const [eventsDraft, setEventsDraft] = useState<Content["events"]>();
+  const [mediaDraft, setMediaDraft] = useState<Content["media"]>();
   const frame = useRef<HTMLIFrameElement>(null);
-  const changed = pending || Object.keys(draft).length > 0;
+  const pagesChanged = Object.keys(draft).length > 0;
+  const eventsChanged = !!eventsDraft && eventsDraft !== snap?.data.events;
+  const mediaChanged = !!mediaDraft && mediaDraft !== snap?.data.media;
+  const hasDrafts = pagesChanged || eventsChanged || mediaChanged;
+  const changed = editing || hasDrafts;
+  const pagesValid =
+    !snap ||
+    schema.shape.pages.shape.texts.safeParse({
+      ...snap.data.pages.texts,
+      ...draft,
+    }).success;
+  const canPublish = hasDrafts && pagesValid;
   async function login(token: string) {
     if (!token || window.top !== window.self) return;
     lock(true);
@@ -105,12 +119,17 @@ export default function Admin() {
   useEffect(() => {
     if (!snap) return;
     const texts = { ...snap.data.pages.texts, ...draft };
+    const preview: Content = {
+      pages: { schemaVersion: 1, texts },
+      events: eventsDraft ?? snap.data.events,
+      media: mediaDraft ?? snap.data.media,
+    };
     function send() {
       frame.current?.contentWindow?.postMessage(
         {
           cms: true,
           edit,
-          data: { ...snap?.data, pages: { schemaVersion: 1, texts } },
+          data: preview,
         },
         location.origin,
       );
@@ -141,10 +160,46 @@ export default function Admin() {
     send();
     window.addEventListener("message", receive);
     return () => window.removeEventListener("message", receive);
-  }, [snap, draft, edit, tab, page]);
+  }, [snap, draft, eventsDraft, mediaDraft, edit, tab, page]);
   function reset() {
     update({});
-    dirty(false);
+    setEventsDraft(undefined);
+    setMediaDraft(undefined);
+    setEditing(false);
+  }
+  function publishAll() {
+    if (!snap || !canPublish) return;
+    const files: Record<string, string> = {};
+    const value: Record<string, unknown> = {};
+    if (pagesChanged) value.pages = draft;
+    if (eventsChanged && eventsDraft) {
+      value.events = {
+        ...eventsDraft,
+        events: eventsDraft.events.map((show) => ({
+          ...show,
+          images: show.images.map((img) => stage(img, files)),
+        })),
+      };
+    }
+    if (mediaChanged && mediaDraft) {
+      value.media = {
+        ...mediaDraft,
+        videos: mediaDraft.videos.map((v) => ({
+          ...v,
+          image: stage(v.image, files),
+        })),
+        photos: mediaDraft.photos.map((p) => ({
+          ...p,
+          image: stage(p.image, files),
+        })),
+      };
+    }
+    void save(
+      "PUT",
+      "all",
+      value,
+      Object.keys(files).length ? files : undefined,
+    );
   }
   const save: Save = async (method, path, value, file) => {
     if (!git || !snap || busy) return;
@@ -153,10 +208,16 @@ export default function Admin() {
     show("");
     report("");
     try {
-      const next = await git.save('"' + snap.sha + '"', method, path, {
-        value,
-        file,
-      });
+      const next = await git.save(
+        '"' + snap.sha + '"',
+        method,
+        path,
+        typeof file === "string"
+          ? { value, file }
+          : file
+            ? { value, files: file }
+            : { value },
+      );
       set(next);
       reset();
       track(next.sha);
@@ -230,9 +291,10 @@ export default function Admin() {
               onClick={() => {
                 if (
                   t !== tab &&
-                  (!changed || confirm("Сбросить несохранённые изменения?"))
+                  (!editing ||
+                    confirm("Сбросить несохранённые изменения в форме?"))
                 ) {
-                  reset();
+                  setEditing(false);
                   select(t);
                   history.replaceState(
                     null,
@@ -277,7 +339,19 @@ export default function Admin() {
           )}
         </div>
         {snap && (
-          <Context.Provider value={{ data: snap.data, now: 0 }}>
+          <Context.Provider
+            value={{
+              data: {
+                pages: {
+                  schemaVersion: 1,
+                  texts: { ...snap.data.pages.texts, ...draft },
+                },
+                events: eventsDraft ?? snap.data.events,
+                media: mediaDraft ?? snap.data.media,
+              },
+              now: 0,
+            }}
+          >
             <fieldset key={snap.sha + tab} disabled={busy}>
               {tab === "Страницы" && (
                 <>
@@ -309,29 +383,20 @@ export default function Admin() {
                     >
                       Просмотр
                     </button>
-                    <button disabled={!changed} onClick={reset}>
+                    <button disabled={!hasDrafts} onClick={reset}>
                       Отменить всё
                     </button>
                     <button
                       className="save"
-                      disabled={
-                        !changed ||
-                        !schema.shape.pages.shape.texts.safeParse({
-                          ...snap.data.pages.texts,
-                          ...draft,
-                        }).success
-                      }
-                      onClick={() => save("PATCH", "pages", draft)}
+                      disabled={!canPublish}
+                      onClick={publishAll}
                     >
-                      Сохранить и опубликовать
+                      Опубликовать
                     </button>
                   </div>
                   {edit && (
                     <small>
-                      {schema.shape.pages.shape.texts.safeParse({
-                        ...snap.data.pages.texts,
-                        ...draft,
-                      }).success
+                      {pagesValid
                         ? "Выберите страницу в меню. Чтобы изменить название, нажмите на текущий пункт. Esc отменяет правку."
                         : "Проверьте пустые поля, длину текста и переносы строк."}
                     </small>
@@ -345,10 +410,26 @@ export default function Admin() {
                 </>
               )}
               {tab === "Афиша" && (
-                <Events data={snap.data} dirty={dirty} save={save} />
+                <Events
+                  draft={eventsDraft ?? snap.data.events}
+                  onDraft={setEventsDraft}
+                  changed={hasDrafts}
+                  canPublish={canPublish}
+                  onPublish={publishAll}
+                  onReset={reset}
+                  dirty={setEditing}
+                />
               )}
               {tab === "Медиа" && (
-                <Media data={snap.data} dirty={dirty} save={save} />
+                <Media
+                  draft={mediaDraft ?? snap.data.media}
+                  onDraft={setMediaDraft}
+                  changed={hasDrafts}
+                  canPublish={canPublish}
+                  onPublish={publishAll}
+                  onReset={reset}
+                  dirty={setEditing}
+                />
               )}
             </fieldset>
           </Context.Provider>

@@ -72,21 +72,19 @@ export function github(token: string) {
     input: unknown,
   ) {
     const current = await read(revision);
-    const { data, section, upload } = await change(
+    const { data, sections, uploads } = await change(
       current.data,
       method,
       path,
       input,
     );
     const entry = { mode: "100644", type: "blob" };
-    const tree: object[] = [
-      {
-        ...entry,
-        path: "content/" + section + ".json",
-        content: JSON.stringify(data[section], null, 2) + "\n",
-      },
-    ];
-    if (upload) {
+    const tree: object[] = sections.map((section) => ({
+      ...entry,
+      path: "content/" + section + ".json",
+      content: JSON.stringify(data[section], null, 2) + "\n",
+    }));
+    for (const upload of uploads) {
       const blob = await api("git/blobs", {
         content: upload.content,
         encoding: "base64",
@@ -94,13 +92,10 @@ export function github(token: string) {
       tree.push({ ...entry, path: upload.path, sha: blob.sha });
     }
     const root = await api("git/trees", { base_tree: current.tree, tree });
-    const author = { name: "CMS", email: "cms@users.noreply.github.com" };
     const { sha } = await api("git/commits", {
-      message: "CMS: " + section,
+      message: "CMS: " + sections.join(", "),
       tree: root.sha,
       parents: [current.sha],
-      author,
-      committer: author,
     });
     try {
       await api("git/refs/heads/main", { sha, force: false }, "PATCH");

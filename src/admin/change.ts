@@ -95,14 +95,19 @@ export async function change(
   path: string,
   input: unknown,
 ) {
-  const { value, file } = z
-    .strictObject({ value: z.unknown(), file: z.string().optional() })
+  const { value, file, files } = z
+    .strictObject({
+      value: z.unknown(),
+      file: z.string().optional(),
+      files: z.record(z.uuid(), z.string()).optional(),
+    })
     .parse(input);
   const before = images(c);
   const [section, key, extra] = path.split("/");
-  check(!extra && ["pages", "events", "media"].includes(section));
-  let upload;
-  if (method === "PATCH" && !key && !file) {
+  check(!extra && ["pages", "events", "media", "all"].includes(section));
+  const uploads: { path: string; content: string }[] = [];
+  const sections: (keyof Content)[] = [];
+  if (method === "PATCH" && !key && !file && !files) {
     if (section === "pages")
       Object.assign(
         c.pages.texts,
@@ -121,8 +126,85 @@ export async function change(
       }
       c.media.featuredVideoId = data.featuredVideoId;
     }
+    sections.push(section as keyof Content);
+  } else if (method === "PUT" && !key && !file) {
+    check(section === "events" || section === "media" || section === "all");
+    const cloned = structuredClone(value) as Record<string, unknown>;
+    const targets: ("events" | "media")[] =
+      section === "all" ? ["events", "media"] : [section];
+    const used = new Set<string>();
+    const seen = new Set<string>();
+    for (const target of targets) {
+      const part = section === "all" ? cloned?.[target] : cloned;
+      if (part === undefined && section === "all") continue;
+      const list: unknown[] =
+        target === "events"
+          ? part &&
+            typeof part === "object" &&
+            "events" in part &&
+            Array.isArray(part.events)
+            ? part.events.flatMap((e) =>
+                e &&
+                typeof e === "object" &&
+                "images" in e &&
+                Array.isArray(e.images)
+                  ? e.images
+                  : [],
+              )
+            : []
+          : part &&
+              typeof part === "object" &&
+              "videos" in part &&
+              "photos" in part &&
+              Array.isArray(part.videos) &&
+              Array.isArray(part.photos)
+            ? [...part.videos, ...part.photos].map((x) =>
+                x && typeof x === "object" && "image" in x ? x.image : null,
+              )
+            : [];
+      for (const img of list) {
+        if (
+          img &&
+          typeof img === "object" &&
+          "src" in img &&
+          img.src === "upload" &&
+          "id" in img &&
+          typeof img.id === "string"
+        ) {
+          const content = files?.[img.id];
+          check(content);
+          used.add(img.id);
+          const { hash, width, height } = await webp(content);
+          const src =
+            "/" +
+            (target === "events" ? "posters" : "media") +
+            "/" +
+            hash +
+            ".webp";
+          Object.assign(img, { src, width, height });
+          const uploadPath = "public" + src;
+          if (!seen.has(uploadPath)) {
+            seen.add(uploadPath);
+            uploads.push({ path: uploadPath, content });
+          }
+        }
+      }
+      if (target === "events") c.events = part as Content["events"];
+      else c.media = part as Content["media"];
+      sections.push(target);
+    }
+    if (section === "all" && cloned?.pages !== undefined) {
+      Object.assign(
+        c.pages.texts,
+        z.strictObject(fields).partial().parse(cloned.pages),
+      );
+      sections.push("pages");
+    }
+    check(sections.length > 0);
+    if (files) check(Object.keys(files).every((id) => used.has(id)));
   } else {
-    check(section !== "pages");
+    check(section !== "pages" && section !== "all" && !files);
+    sections.push(section as keyof Content);
     const lists =
       section === "events"
         ? [c.events.events]
@@ -167,7 +249,7 @@ export async function change(
           candidates.find((i) => i.src === "upload"),
           { src, width, height },
         );
-        upload = { path: "public" + src, content: file };
+        uploads.push({ path: "public" + src, content: file });
       }
       if (method === "POST" && !key) {
         const target: unknown[] =
@@ -186,11 +268,17 @@ export async function change(
   const data = schema.parse(c);
   for (const i of images(data))
     check(
-      "public" + i.src === upload?.path ||
+      uploads.some((u) => "public" + i.src === u.path) ||
         before.some(
           (x) =>
             x.src === i.src && x.width === i.width && x.height === i.height,
         ),
     );
-  return { data, upload, section: section as keyof Content };
+  return {
+    data,
+    upload: uploads[0],
+    uploads,
+    section: sections[0],
+    sections,
+  };
 }

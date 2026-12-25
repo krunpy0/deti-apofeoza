@@ -88,6 +88,11 @@ export function Upload({ on }: { on: (i: Picture) => void }) {
 export function encode(i: Picture) {
   return i.src.startsWith("data:") ? { ...i, src: "upload" } : i;
 }
+export function stage(i: Picture, files: Record<string, string>) {
+  if (!i.src.startsWith("data:")) return i;
+  files[i.id] = i.src.split(",")[1];
+  return { ...i, src: "upload" };
+}
 export function Actions({
   valid,
   cancel,
@@ -112,7 +117,7 @@ export function Actions({
         </button>
       )}
       <button className="save" disabled={!valid} onClick={submit}>
-        Сохранить и опубликовать
+        Сохранить
       </button>
     </div>
   );

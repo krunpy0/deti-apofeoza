@@ -1,11 +1,19 @@
 import { useState } from "react";
-import type { Panel } from "./api";
 import { asset, video, type Content } from "../content/model";
 import { youtube } from "../content/youtube";
-import { Actions, Field, Upload, encode } from "./forms";
+import { Actions, Field, Upload } from "./forms";
 import { Cover } from "../../app/cover";
 import { Gallery } from "../../app/gallery";
 type Clip = Content["media"]["videos"][number];
+type Props = {
+  draft: Content["media"];
+  onDraft: (next: Content["media"]) => void;
+  changed: boolean;
+  canPublish: boolean;
+  onPublish: () => void;
+  onReset: () => void;
+  dirty: (v: boolean) => void;
+};
 function extract(s: string) {
   try {
     return youtube(s);
@@ -13,27 +21,23 @@ function extract(s: string) {
     return "";
   }
 }
-export function Media({ data, save, dirty }: Panel) {
-  const m = data.media;
+export function Media({
+  draft,
+  onDraft,
+  changed,
+  canPublish,
+  onPublish,
+  onReset,
+  dirty,
+}: Props) {
   const [photos, switchTab] = useState(false);
   const [item, set] = useState<Clip>();
-  const [order, reorder] = useState(m);
   const key = photos ? "photos" : "videos";
-  const list = order[key];
-  const changed = order !== m;
-  function reset() {
-    set(undefined);
-    reorder(m);
-    dirty(false);
-  }
-  function arrange(next: typeof m) {
-    dirty(true);
-    reorder(next);
-  }
+  const list = draft[key];
   function move(i: number, d: number) {
     const items = list.slice();
     items.splice(i + d, 0, ...items.splice(i, 1));
-    arrange({ ...order, [key]: items });
+    onDraft({ ...draft, [key]: items });
   }
   if (!item)
     return (
@@ -48,37 +52,48 @@ export function Media({ data, save, dirty }: Panel) {
               {t}
             </button>
           ))}
-          <button
-            disabled={changed}
-            className="save"
-            onClick={() =>
-              set({
-                id: crypto.randomUUID(),
-                caption: "",
-                title: "",
-                youtube: "",
-                image: {
+          <div className="actions">
+            <button disabled={!changed} onClick={onReset}>
+              Отменить всё
+            </button>
+            <button
+              className="secondary"
+              onClick={() =>
+                set({
                   id: crypto.randomUUID(),
-                  src: "",
-                  width: 1,
-                  height: 1,
-                  alt: "",
-                },
-              })
-            }
-          >
-            Добавить {photos ? "фото" : "видео"}
-          </button>
+                  caption: "",
+                  title: "",
+                  youtube: "",
+                  image: {
+                    id: crypto.randomUUID(),
+                    src: "",
+                    width: 1,
+                    height: 1,
+                    alt: "",
+                  },
+                })
+              }
+            >
+              Добавить {photos ? "фото" : "видео"}
+            </button>
+            <button
+              className="save"
+              disabled={!canPublish}
+              onClick={onPublish}
+            >
+              Опубликовать
+            </button>
+          </div>
         </div>
         {list.map((x, i) => (
           <div key={x.id} className="bar">
             <span>{x.caption}</span>
             {!photos && (
               <button
-                aria-pressed={order.featuredVideoId === x.id}
-                onClick={() => arrange({ ...order, featuredVideoId: x.id })}
+                aria-pressed={draft.featuredVideoId === x.id}
+                onClick={() => onDraft({ ...draft, featuredVideoId: x.id })}
               >
-                {order.featuredVideoId === x.id
+                {draft.featuredVideoId === x.id
                   ? "На главной"
                   : "Сделать главным"}
               </button>
@@ -90,7 +105,6 @@ export function Media({ data, save, dirty }: Panel) {
               Ниже
             </button>
             <button
-              disabled={changed}
               onClick={() =>
                 set({
                   ...x,
@@ -104,19 +118,6 @@ export function Media({ data, save, dirty }: Panel) {
             </button>
           </div>
         ))}
-        {changed && (
-          <Actions
-            valid
-            cancel={reset}
-            submit={() =>
-              save("PATCH", "media", {
-                videos: order.videos.map((x) => x.id),
-                photos: order.photos.map((x) => x.id),
-                featuredVideoId: order.featuredVideoId,
-              })
-            }
-          />
-        )}
       </>
     );
   const { image, id, caption, title } = item;
@@ -125,9 +126,7 @@ export function Media({ data, save, dirty }: Panel) {
     dirty(true);
   };
   const exists = list.some((x) => x.id === id);
-  const path = "media/" + id;
   const clip = { ...item, youtube: extract(item.youtube) };
-  const input = { image: encode(image), caption, id };
   const valid =
     !!image.src &&
     (photos
@@ -168,27 +167,54 @@ export function Media({ data, save, dirty }: Panel) {
           value={image.alt}
           on={(alt) => update({ image: { ...image, alt } })}
         />
-        {m.featuredVideoId === id && (
-          <p>Чтобы удалить ролик, сначала опубликуйте другой на главной.</p>
+        {draft.featuredVideoId === id && (
+          <p>Чтобы удалить ролик, сначала сделайте главным другой.</p>
         )}
         <Actions
           valid={valid}
-          cancel={reset}
+          cancel={() => {
+            set(undefined);
+            dirty(false);
+          }}
           remove={
-            exists && m.featuredVideoId !== id
-              ? () => save("DELETE", path, null)
+            exists && draft.featuredVideoId !== id
+              ? () => {
+                  onDraft({
+                    ...draft,
+                    [key]: list.filter((x) => x.id !== id),
+                  });
+                  dirty(false);
+                  set(undefined);
+                }
               : undefined
           }
-          submit={() =>
-            save(
-              exists ? "PUT" : "POST",
-              exists ? path : "media",
-              photos ? input : { ...input, title, url: item.youtube },
-              image.src.startsWith("data:")
-                ? image.src.split(",")[1]
-                : undefined,
-            )
-          }
+          submit={() => {
+            if (photos) {
+              const nextPhoto = { id, caption, image };
+              onDraft({
+                ...draft,
+                photos: exists
+                  ? draft.photos.map((x) => (x.id === id ? nextPhoto : x))
+                  : [...draft.photos, nextPhoto],
+              });
+            } else {
+              const nextVideo = {
+                id,
+                caption,
+                title,
+                youtube: clip.youtube,
+                image,
+              };
+              onDraft({
+                ...draft,
+                videos: exists
+                  ? draft.videos.map((x) => (x.id === id ? nextVideo : x))
+                  : [...draft.videos, nextVideo],
+              });
+            }
+            dirty(false);
+            set(undefined);
+          }}
         />
       </section>
       <section>

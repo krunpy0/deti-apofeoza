@@ -112,7 +112,7 @@ try {
     await frame.getByText(data.pages.texts["contacts.body"]).waitFor();
     await text.click();
     await text.fill("Новый текст");
-    await p.getByText("Сохранить и опубликовать", { exact: true }).click();
+    await p.getByText("Опубликовать", { exact: true }).click();
     await p.getByText("Сохранено в Git", { exact: true }).waitFor();
     if (process.env.SHOTS)
       await p.screenshot({

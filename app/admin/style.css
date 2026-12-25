@@ -92,8 +92,26 @@ body:has(.cms) > footer {
   padding: 10px 20px;
   text-decoration: none;
 }
+.cms button.secondary {
+  border: 1px solid white;
+  padding: 10px 18px;
+  text-decoration: none;
+}
+.cms button.secondary:hover:enabled {
+  background: rgba(255, 255, 255, 0.12);
+}
 .cms .bar .save {
   margin-left: auto;
+}
+.cms .bar .actions {
+  display: flex;
+  align-items: center;
+  gap: 8px 16px;
+  flex-wrap: wrap;
+  margin-left: auto;
+}
+.cms .bar .actions .save {
+  margin-left: 0;
 }
 .cms .save:hover:enabled {
   background: var(--muted);
@@ -213,5 +231,15 @@ body:has(.cms) > footer {
   }
   .cms .bar .save {
     width: 100%;
+  }
+  .cms .bar .actions {
+    width: 100%;
+    margin-left: 0;
+  }
+  .cms .bar .actions .save,
+  .cms .bar .actions .secondary {
+    width: auto;
+    flex: 1 1 auto;
+    text-align: center;
   }
 }

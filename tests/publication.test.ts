@@ -50,6 +50,8 @@ test("write tree with a single parent, reconcile lost response, restore earlier 
     if (path === "git/commits") {
       assert.deepEqual(body.parents, [sha]);
       assert.equal(body.tree, "newtree");
+      assert.equal(body.author, undefined);
+      assert.equal(body.committer, undefined);
       return Response.json({ sha: "new" + ++count });
     }
     assert.equal(path, "git/refs/heads/main");
@@ -79,4 +81,70 @@ test("replace photo with a content-addressed file and server dimensions", async 
   });
   assert.match(r.upload!.path, /^public\/media\/[a-f0-9]{64}\.webp$/);
   assert.equal(r.data.media.photos[0].image.width, 80);
+});
+test("publish multiple media changes and uploads in one PUT", async () => {
+  const c = files.read();
+  const imgA = (
+    await sharp("public/images/keys.jpg").resize(80).webp().toBuffer()
+  ).toString("base64");
+  const imgB = (
+    await sharp("public/images/max.jpg").resize(90).webp().toBuffer()
+  ).toString("base64");
+  const id1 = crypto.randomUUID();
+  const id2 = crypto.randomUUID();
+  const pic1 = crypto.randomUUID();
+  const pic2 = crypto.randomUUID();
+  const next = {
+    ...c.media,
+    photos: [
+      ...c.media.photos,
+      {
+        id: id1,
+        caption: "Портрет 1",
+        image: { id: pic1, src: "upload", width: 1, height: 1, alt: "Фото 1" },
+      },
+      {
+        id: id2,
+        caption: "Портрет 2",
+        image: { id: pic2, src: "upload", width: 1, height: 1, alt: "Фото 2" },
+      },
+    ],
+  };
+  const r = await change(c, "PUT", "media", {
+    value: next,
+    files: { [pic1]: imgA, [pic2]: imgB },
+  });
+  assert.equal(r.uploads.length, 2);
+  assert.equal(r.data.media.photos.length, 3);
+  assert.equal(r.data.media.photos[1].image.width, 80);
+  assert.equal(r.data.media.photos[2].image.width, 90);
+});
+test("publish pages, events and media together in one PUT all", async () => {
+  const c = files.read();
+  const img = (
+    await sharp("public/images/keys.jpg").resize(60).webp().toBuffer()
+  ).toString("base64");
+  const picId = crypto.randomUUID();
+  const r = await change(c, "PUT", "all", {
+    value: {
+      pages: { "footer.city": "Челябинск" },
+      events: c.events,
+      media: {
+        ...c.media,
+        photos: [
+          ...c.media.photos,
+          {
+            id: crypto.randomUUID(),
+            caption: "Новое фото",
+            image: { id: picId, src: "upload", width: 1, height: 1, alt: "Фото" },
+          },
+        ],
+      },
+    },
+    files: { [picId]: img },
+  });
+  assert.deepEqual(r.sections.sort(), ["events", "media", "pages"]);
+  assert.equal(r.uploads.length, 1);
+  assert.equal(r.data.pages.texts["footer.city"], "Челябинск");
+  assert.equal(r.data.media.photos.at(-1)?.image.width, 60);
 });
