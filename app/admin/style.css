@@ -1,0 +1,90 @@
+body:has(.cms) > header,
+body:has(.cms) > footer {
+  display: none;
+}
+.cms {
+  font:
+    15px/1.45 "Montserrat Variable",
+    sans-serif;
+  background: #171515;
+  min-height: 100dvh;
+  padding: 0 clamp(12px, 3vw, 48px) 16px;
+  overflow-wrap: anywhere;
+}
+.cms fieldset {
+  min-width: 0;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.cms .bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 10px 0;
+  border-bottom: var(--line);
+}
+.cms strong {
+  font-size: 18px;
+  margin-right: 18px;
+}
+.cms small {
+  display: block;
+  color: #ddd;
+  margin: 8px 0;
+}
+.cms .bar small {
+  margin-left: auto;
+}
+.cms :is(input, textarea, select, button) {
+  font: inherit;
+  color: white;
+  background: #292727;
+  border: 1px solid #706868;
+  border-radius: 5px;
+  padding: 9px 12px;
+  min-height: 42px;
+  max-width: 100%;
+}
+.cms :is(input, textarea) {
+  width: 100%;
+  min-width: 0;
+}
+.cms .bar textarea {
+  flex: 1 1 260px;
+}
+.cms button:hover:enabled,
+.cms [aria-pressed="true"] {
+  background: white;
+  color: #220005;
+}
+.cms .save {
+  background: #962338;
+  border-color: #d26676;
+  font-weight: 650;
+  margin-left: auto;
+}
+.cms :disabled {
+  cursor: default;
+}
+.cms button:disabled {
+  opacity: 0.55;
+}
+.cms [role="status"]:not(:empty) {
+  padding: 10px 0;
+  color: #ffbcc6;
+}
+.cms fieldset > iframe {
+  display: block;
+  border: none;
+  margin: 12px auto 0;
+  max-width: 100%;
+  height: calc(100dvh - 190px);
+  min-height: 460px;
+  background: black;
+}
+.cms :focus-visible {
+  outline: 3px solid #ffa7b5;
+  outline-offset: 2px;
+}
