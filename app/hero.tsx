@@ -3,7 +3,7 @@
 import { Text, useContent } from "./content";
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Cover } from "./cover";
 import "./hero.css";
 
@@ -18,6 +18,7 @@ export function Hero() {
   const stage = useRef<HTMLDivElement>(null);
   const promo = useRef<HTMLDivElement>(null);
   const aperture = useRef<SVGPathElement>(null);
+  const [showBackground, setShowBackground] = useState(false);
 
   useEffect(() => {
     const root = track.current,
@@ -45,6 +46,7 @@ export function Hero() {
         assets.every((img) => img.complete && img.naturalWidth > 0);
       root.classList.toggle("moving", active);
       if (!active) {
+        setShowBackground(false);
         post.inert = false;
         frame.classList.remove("through");
         skip.inert = false;
@@ -124,6 +126,7 @@ export function Hero() {
         `translate(${x}px,${y}px) scale(${1 + (zoom - 1) * (1 - settle)})`,
       );
       frame.classList.toggle("through", p >= 0.64);
+      setShowBackground(p < 0.64);
       post.inert = p < 0.96;
 
       skip.inert = p >= 0.2;
@@ -192,6 +195,17 @@ export function Hero() {
             preload
           />
           <div className="layers">
+            {showBackground && (
+              <video
+                className="hero-background"
+                src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/hero-background.mp4`}
+                aria-hidden="true"
+                autoPlay
+                muted
+                loop
+                playsInline
+              />
+            )}
             {["wing-left", "wing-right", "statue"].map((layer) => (
               <Image
                 key={layer}
