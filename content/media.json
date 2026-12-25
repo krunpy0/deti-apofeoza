@@ -1,32 +1,65 @@
 {
   "schemaVersion": 1,
-  "featuredVideoId": "ae171ed0-5456-4cce-a781-414479688801",
   "videos": [
     {
       "id": "ae171ed0-5456-4cce-a781-414479688801",
-      "title": "«Прости»",
-      "caption": "«Прости» · ЗлатРокФест 2026",
-      "youtube": "EDUO0AhPJVY",
       "image": {
         "id": "ae171ed0-5456-4cce-a781-414479688802",
         "src": "/images/prosti.jpg",
-        "alt": "«Прости». Дети Апофеоза на ЗлатРокФесте 2026",
         "width": 1280,
-        "height": 720
-      }
+        "height": 720,
+        "alt": "«Прости». Дети Апофеоза на ЗлатРокФесте 2026"
+      },
+      "caption": "«Прости» · ЗлатРокФест 2026",
+      "title": "«Прости»",
+      "youtube": "EDUO0AhPJVY"
     }
   ],
   "photos": [
     {
       "id": "ae171ed0-5456-4cce-a781-414479688803",
-      "caption": "Студийный портрет с клавишами",
       "image": {
         "id": "ae171ed0-5456-4cce-a781-414479688804",
         "src": "/images/keys.jpg",
-        "alt": "Студийный портрет с клавишами",
         "width": 720,
-        "height": 1280
-      }
+        "height": 1280,
+        "alt": "Ененко Павел"
+      },
+      "caption": "Ененко Павел"
+    },
+    {
+      "id": "5cd1399c-6a16-4f1e-b335-f58c92adfefb",
+      "image": {
+        "id": "249dfd03-e0e2-4862-9c2a-43f4a6039886",
+        "src": "/media/84cbea99f8736edd9dd60a33a66ff7ea802d7486fc141259bad81c302838d667.webp",
+        "width": 1086,
+        "height": 1448,
+        "alt": "Попова Вика"
+      },
+      "caption": "Попова Вика"
+    },
+    {
+      "id": "c996b96e-567b-43ac-a158-b4fcbee6c324",
+      "image": {
+        "id": "0f51cd3b-9909-4855-92e0-f2996b54f0cd",
+        "src": "/media/99835c39153c2c4adcb8ed134b473f80a6be6c7e336dabbf68946bd0a319c3cb.webp",
+        "width": 1086,
+        "height": 1448,
+        "alt": "Рязанов Максим"
+      },
+      "caption": "Рязанов Максим"
+    },
+    {
+      "id": "6ca7245f-fa26-4854-b790-a788eb069ec1",
+      "image": {
+        "id": "cb56dd27-9cce-4b57-a8df-10bcc87c4ee5",
+        "src": "/media/dd7d9c37472cc63d74289537c4ac5c55b74f109dbddddec3f1bdea9ae2771866.webp",
+        "width": 1086,
+        "height": 1448,
+        "alt": "Зайцев Игорь"
+      },
+      "caption": "Зайцев Игорь"
     }
-  ]
+  ],
+  "featuredVideoId": "ae171ed0-5456-4cce-a781-414479688801"
 }
