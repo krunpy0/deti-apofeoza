@@ -24,7 +24,7 @@ export function Hero() {
       hole = aperture.current;
     if (!root || !frame || !post || !hole) return;
     const skip = frame.querySelector("a");
-    const image = post.querySelector("img");
+    const image = post.querySelector("a");
     if (!skip || !image) return;
     const pointer = window.matchMedia("(pointer: fine)");
     let drift = 0;
@@ -53,7 +53,7 @@ export function Hero() {
     const render = () => {
       raf = 0;
       if (!active) return;
-      const { width: w, height: h } = frame.getBoundingClientRect();
+      const { width: w, height: h, top } = frame.getBoundingClientRect();
       const distance = root.offsetHeight - h;
       const p = Math.min(
         1,
@@ -62,21 +62,21 @@ export function Hero() {
       const style = frame.style;
       const dx = drift * (1 - ramp(p, 0, 0.24));
       style.setProperty("--drift", dx + "px");
-      const approach = ramp(p, 0, 0.55);
-      const reveal = ramp(p, 0.54, 0.88);
+      const approach = ramp(p, 0, 0.48);
+      const settle = ramp(p, 0.77, 0.96);
       const base = Math.max(w, (h * 16) / 9);
       // Position of the original emblem and its lower opening in the 1680×945 plate.
       const initial = Math.min((base * 608) / 946 / 1.25, w * 1.32);
       const travel = ramp(p, 0.14, 0.52);
-      const y = h / 2 + (base * 29.5) / 1680 + (initial * 114) / 1344;
-      const center = y + (h / 2 - y) * travel;
+      const initialY = h / 2 + (base * 29.5) / 1680 + (initial * 114) / 1344;
+      const center = initialY + (h / 2 - initialY) * travel;
       const endScale = Math.max(w / 36, h / 60);
       const scale =
         (initial / 1344) *
-        (1 + 0.85 * approach) *
+        (1 + 1.05 * approach) *
         Math.pow(
-          Math.max(1, endScale / ((initial / 1344) * 1.85)),
-          ramp(p, 0.29, 0.68),
+          Math.max(1, endScale / ((initial / 1344) * 2.05)),
+          ramp(p, 0.29, 0.64),
         );
       hole.setAttribute(
         "transform",
@@ -87,19 +87,42 @@ export function Hero() {
         `translate(-50%,-65.079365%) scale(${scale})`,
       );
       style.setProperty("--center", center + "px");
-      style.setProperty("--far", String(1 + 0.18 * approach));
-      style.setProperty("--near", String(1 + 0.34 * approach));
+      style.setProperty("--spread", String(approach));
+      style.setProperty(
+        "--brightness",
+        String(0.7 - 0.65 * ramp(p, 0.08, 0.56)),
+      );
       style.setProperty("--arrow", String(1 - ramp(p, 0, 0.2)));
       style.setProperty("--window", String(ramp(p, 0.22, 0.46)));
-      style.setProperty("--text", String(ramp(p, 0.85, 1)));
+      style.setProperty("--text", String(ramp(p, 0.93, 1)));
 
-      const zoom = Math.max(w / image.offsetWidth, h / image.offsetHeight, 1.6);
+      // Measure the untransformed link. The same image fills the stage, then
+      // settles back into this rectangle without swapping sources.
+      const box = image.getBoundingClientRect();
+      const cover = Math.max(w / box.width, h / box.height);
+      const focus = 1 - ramp(p, 0.48, 0.66);
+      // The singer is 76% across the photo. Start with their position at
+      // the aperture and interpolate to a crop that covers the whole stage.
+      const closeup = Math.max(cover, w / (0.48 * box.width));
+      const zoom = cover + (closeup - cover) * focus;
+      const overflow = Math.max(0, box.width * cover - w);
+      const portrait = ramp(overflow / w, 0.13, 0.5);
+      const widePan = Math.min(
+        0.26 * box.width * cover,
+        overflow * (0.8 * portrait - 0.3),
+      );
+      const pan = widePan + (0.26 * box.width * closeup - widePan) * focus;
+      // Top alignment keeps the singer below the menu on ultrawide screens.
+      const offsetY =
+        (box.height * zoom) / 2 - (box.top - top + box.height / 2);
+      const x = -pan * (1 - settle);
+      const y = offsetY * (1 - settle);
       style.setProperty(
         "--poster",
-        `translate(${(0.5 - 0.76) * image.offsetWidth * zoom * (1 - reveal)}px,${(h / 2 - image.offsetTop - image.offsetHeight / 2) * (1 - reveal)}px) scale(${1 + (zoom - 1) * (1 - reveal)})`,
+        `translate(${x}px,${y}px) scale(${1 + (zoom - 1) * (1 - settle)})`,
       );
-      frame.classList.toggle("through", p >= 0.68);
-      post.inert = p < 0.85;
+      frame.classList.toggle("through", p >= 0.64);
+      post.inert = p < 0.96;
 
       skip.inert = p >= 0.2;
       if (p >= 0.2 && skip === document.activeElement) skip.blur();
@@ -167,20 +190,16 @@ export function Hero() {
             preload
           />
           <div className="layers">
-            <Image
-              className="wings"
-              src="/images/plate.webp"
-              alt=""
-              fill
-              loading="eager"
-            />
-            <Image
-              className="angel"
-              src="/images/plate.webp"
-              alt=""
-              fill
-              loading="eager"
-            />
+            {["wing-left", "wing-right", "statue"].map((layer) => (
+              <Image
+                key={layer}
+                className={layer}
+                src={`/images/${layer}.webp`}
+                alt=""
+                fill
+                loading="eager"
+              />
+            ))}
           </div>
           <a
             href="#release"
