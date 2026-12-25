@@ -88,3 +88,39 @@ body:has(.cms) > footer {
   outline: 3px solid #ffa7b5;
   outline-offset: 2px;
 }
+.cms .work {
+  display: grid;
+  grid-template-columns: minmax(300px, 1fr) minmax(0, 2fr);
+  gap: 32px;
+  padding-block: 20px;
+}
+.cms .work label {
+  display: grid;
+  gap: 5px;
+  margin-bottom: 14px;
+}
+.cms .work .band {
+  padding: 24px;
+}
+.cms .work .bill {
+  grid-template-columns: 1fr;
+}
+.cms .work .bill > div {
+  text-align: center;
+}
+.cms .work section {
+  min-width: 0;
+}
+.cms .work button.video-trigger,
+.cms .gallery button {
+  padding: 0;
+  border: 0;
+}
+.cms fieldset > p {
+  margin-block: 24px;
+}
+@media (max-width: 850px) {
+  .cms .work {
+    grid-template-columns: 100%;
+  }
+}

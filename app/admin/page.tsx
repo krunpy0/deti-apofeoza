@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { Events } from "../../src/admin/events";
 import { Context } from "../content";
 import { fields, schema } from "../../src/content/model";
 import { api, type Snapshot, type Save } from "../../src/admin/api";
@@ -261,6 +262,9 @@ export default function Admin() {
                   style={{ width: mobile ? 390 : "100%" }}
                 />
               </>
+            )}
+            {tab === "Афиша" && (
+              <Events data={snap.data} dirty={dirty} save={save} />
             )}
           </fieldset>
         </Context.Provider>

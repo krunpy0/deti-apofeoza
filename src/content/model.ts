@@ -58,7 +58,7 @@ export const video = z.strictObject({
 });
 const common = { id, title: line, images: z.array(image).max(10) };
 const date = z.iso
-  .datetime({ offset: true })
+  .datetime({ offset: true, precision: -1 })
   .refine((v) => Number.isFinite(Date.parse(v)));
 export function local(date: Date, zone: string) {
   return new Intl.DateTimeFormat("sv-SE", {
@@ -144,3 +144,4 @@ export function asset(src: string) {
     ? (process.env.NEXT_PUBLIC_BASE_PATH || "") + src
     : src;
 }
+

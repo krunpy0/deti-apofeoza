@@ -1,0 +1,35 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { files } from "../src/server/files";
+import { change } from "../worker/change";
+import { past } from "../src/content/model";
+test("create, update and delete concert with explicit end", async () => {
+  const c = files.read();
+  const value = {
+    id: crypto.randomUUID(),
+    title: "Вечер",
+    start: "2026-12-26T19:00+05:00",
+    end: "2026-12-27T01:00+05:00",
+    zone: "Asia/Yekaterinburg",
+    city: "Миасс",
+    address: "Центр",
+    venue: "Зал",
+    short: "Тест",
+    description: "Тест",
+    images: [],
+    links: [],
+  };
+  const path = "events/" + value.id;
+  await change(c, "POST", "events", { value });
+  assert(!past(value, new Date("2026-12-26T19:59Z")));
+  assert(past(value, new Date("2026-12-26T20:00Z")));
+  await change(c, "PUT", path, { value: { ...value, title: "Зима" } });
+  assert.equal(c.events.events.at(-1)?.title, "Зима");
+  await change(c, "DELETE", path, { value: null });
+  assert.equal(c.events.events.length, 2);
+  await assert.rejects(
+    change(c, "POST", "events", {
+      value: { ...value, start: "2026-02-30T19:00+05:00" },
+    }),
+  );
+});
