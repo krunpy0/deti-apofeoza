@@ -124,3 +124,13 @@ body:has(.cms) > footer {
     grid-template-columns: 100%;
   }
 }
+.cms .feature {
+  min-width: 0;
+  width: 100%;
+}
+.cms .work .video-trigger {
+  height: 100%;
+}
+.cms .work p {
+  white-space: pre-line;
+}

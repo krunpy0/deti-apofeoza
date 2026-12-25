@@ -65,11 +65,38 @@ export async function route(
     await req.json(),
   );
 }
-export default {
+const worker = {
   async fetch(req: Request, env: Env) {
     const headers = new Headers({ "Cache-Control": "no-store" });
     try {
-      const result = await route(req, env, await authenticate(req, env));
+      const user = await authenticate(req, env);
+      const path = new URL(req.url).pathname;
+      if (
+        req.method === "GET" &&
+        /^\/(media|posters)\/[a-f0-9]{64}\.webp$/.test(path)
+      ) {
+        const res = await fetch(
+          "https://api.github.com/repos/krunpy0/deti-apofeoza/contents/public" +
+            path +
+            "?ref=main",
+          {
+            headers: {
+              Authorization: "Bearer " + env.GITHUB_TOKEN,
+              "User-Agent": "deti-cms",
+              Accept: "application/vnd.github.raw+json",
+            },
+          },
+        );
+        check(res.ok, 404);
+        return new Response(res.body, {
+          headers: {
+            "Content-Type": "image/webp",
+            "Cache-Control": "private, max-age=86400",
+            "X-Content-Type-Options": "nosniff",
+          },
+        });
+      }
+      const result = await route(req, env, user);
       if ("sha" in result) headers.set("ETag", '"' + result.sha + '"');
       return Response.json(result, { headers });
     } catch (e) {
@@ -88,3 +115,5 @@ export default {
     }
   },
 };
+
+export default worker;

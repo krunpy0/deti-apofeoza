@@ -42,3 +42,38 @@ test("parse simple webp, reject trailing bytes", async () => {
   assert.equal((await webp(bytes.toString("base64"))).width, 100);
   await assert.rejects(webp(Buffer.concat([bytes, bytes]).toString("base64")));
 });
+import { generateKeyPair, exportJWK, SignJWT } from "jose";
+test("Access signature, allowlist, expiration and audience", async (t) => {
+  const config = {
+    ...env,
+    ISSUER: "https://team.example.org",
+    AUD: "cms",
+    EMAILS: "editor@example.org",
+  };
+  const { publicKey, privateKey } = await generateKeyPair("RS256");
+  const key = await exportJWK(publicKey);
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json({ keys: [{ ...key, kid: "test", alg: "RS256" }] }),
+  );
+  async function session(email: string, aud = "cms", seconds = 300) {
+    const jwt = await new SignJWT({ email })
+      .setProtectedHeader({ alg: "RS256", kid: "test" })
+      .setIssuer(config.ISSUER)
+      .setAudience(aud)
+      .setSubject("user")
+      .setExpirationTime(Math.floor(Date.now() / 1000) + seconds)
+      .sign(privateKey);
+    return (
+      await worker.fetch(
+        new Request("https://site/api/v1/session", {
+          headers: { "Cf-Access-Jwt-Assertion": jwt },
+        }),
+        config,
+      )
+    ).status;
+  }
+  assert.equal(await session(config.EMAILS), 200);
+  assert.equal(await session("other@example.org"), 403);
+  assert.equal(await session(config.EMAILS, "other"), 401);
+  assert.equal(await session(config.EMAILS, "cms", -10), 401);
+});

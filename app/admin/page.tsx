@@ -50,6 +50,7 @@ export default function Admin() {
     if (!publication) return;
     let live = true;
     const timer = setInterval(async () => {
+      if (document.hidden) return;
       try {
         const r = await api<{ status: string }>("publications/" + publication);
         if (live) {
@@ -102,6 +103,8 @@ export default function Admin() {
   const save: Save = async (method, path, value, file) => {
     if (!snap || busy) return;
     lock(true);
+    track("");
+    show("");
     report("");
     try {
       const next = await api<Snapshot>(path, {
@@ -113,7 +116,7 @@ export default function Admin() {
         },
         body: JSON.stringify({ value, file }),
       });
-      set(next);
+      set({ ...next, data: schema.parse(next.data) });
       reset();
       track(next.sha);
       show("Сохранено в Git");

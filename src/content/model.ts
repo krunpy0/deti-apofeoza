@@ -144,4 +144,3 @@ export function asset(src: string) {
     ? (process.env.NEXT_PUBLIC_BASE_PATH || "") + src
     : src;
 }
-
