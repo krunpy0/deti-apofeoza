@@ -1,6 +1,7 @@
 import { chromium } from "playwright";
 import { readFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
+const base = process.env.NEXT_PUBLIC_BASE_PATH || "";
 const browser = await chromium.launch(
   process.env.CHROME ? { executablePath: process.env.CHROME } : {},
 );
@@ -17,21 +18,33 @@ try {
   p.on("pageerror", (e) => errors.push(e.message));
   await p.route("**/*", (r) => {
     const u = new URL(r.request().url());
-    if (u.hostname !== "cms.test") return r.abort();
-    const path = u.pathname;
-    if (path.startsWith("/api/"))
+    if (u.hostname === "api.github.com") {
+      const auth = r.request().headers().authorization;
+      if (auth !== "Bearer test-token") return r.fulfill({ status: 401 });
+      const key = u.pathname.match(/contents\/content\/(\w+)\.json/);
+      const sha = "a".repeat(40);
       return r.fulfill({
-        json: path.endsWith("session")
-          ? { email: "test@example.org" }
-          : { data, sha: "abc" },
+        json: key
+          ? {
+              content: Buffer.from(JSON.stringify(data[key[1]])).toString(
+                "base64",
+              ),
+            }
+          : { sha, commit: { tree: { sha } } },
       });
+    }
+    if (r.request().headers().authorization)
+      errors.push("unexpected authorization");
+    if (u.hostname !== "cms.test" || !u.pathname.startsWith(base + "/"))
+      return r.abort();
+    const path = u.pathname.slice(base.length);
     const f = "out" + path + (path.endsWith("/") ? "index.html" : "");
     return existsSync(f) ? r.fulfill({ path: f }) : r.fulfill({ status: 404 });
   });
   for (const width of [1440, 390]) {
     await p.setViewportSize({ width, height: 850 });
     for (const n of [0, 0.2, 0.45, 0.65, 0.85, 1]) {
-      await p.goto("https://cms.test/?screenshot=1&p=" + n);
+      await p.goto("https://cms.test" + base + "/?screenshot=1&p=" + n);
       await p.waitForSelector("#screenshot-ready");
       assert(
         await p.evaluate(
@@ -43,17 +56,64 @@ try {
           path: process.env.SHOTS + "/" + width + "-" + n + ".png",
         });
     }
-    await p.goto("https://cms.test/admin/");
+    await p.goto("https://cms.test" + base + "/admin/");
+    const token = p.getByLabel("Токен GitHub");
+    await token.fill("invalid");
+    await p.getByText("Войти", { exact: true }).click();
+    await p.getByText("Токен недействителен или истёк.").waitFor();
+    await token.fill("test-token");
+    await p.getByText("Войти", { exact: true }).click();
+    await p.locator("iframe").waitFor();
+    await p.reload();
+    await p.locator("iframe").waitFor();
+    assert.equal(await p.locator("iframe").evaluate(el => el.clientWidth), await p.evaluate(() => document.documentElement.clientWidth));
     const frame = p.frameLocator("iframe").first();
-    await p.getByLabel("Страница", { exact: true }).selectOption("/contacts/");
+    await frame.locator("body.editing").waitFor();
+    await frame.locator(".track").evaluate((track) => {
+      if (track.classList.contains("moving"))
+        window.scrollTo(0, track.offsetHeight - track.querySelector(".stage").offsetHeight);
+    });
+    const intro = frame.locator('[data-field="hero.intro"]');
+    await intro.click();
+    const offset = await intro.evaluate(() => window.getSelection().anchorOffset);
+    const before = data.pages.texts["hero.intro"];
+    assert(offset > 0 && offset < before.length);
+    await p.keyboard.type("XYZ");
+    assert.equal(await intro.textContent(), before.slice(0, offset) + "XYZ" + before.slice(offset));
+    await p.keyboard.press("Escape");
+    assert.equal(await intro.textContent(), before);
+    const openMenu = async () => {
+      const toggle = frame.locator("header .toggle");
+      if (await toggle.isVisible()) await toggle.click();
+    };
+    await openMenu();
+    await frame.locator('nav [data-field="nav.contacts"]').click();
+    await frame.locator('[data-field="contacts.body"]').waitFor();
+    assert.equal(await p.getByLabel("Страница", { exact: true }).inputValue(), "/contacts/");
+    await openMenu();
+    const active = frame.locator('nav [aria-current] [data-field="nav.contacts"]');
+    await active.fill("Связь");
+    await frame.locator('nav [data-field="nav.home"]').click();
+    await frame.locator(".track").waitFor();
+    await openMenu();
+    await frame.getByText("Связь", { exact: true }).first().click();
+    await frame.locator('[data-field="contacts.body"]').waitFor();
+    await p.getByText("Отменить всё", { exact: true }).click();
     const text = frame.locator('[data-field="contacts.body"]');
     await frame.locator("body.editing").waitFor();
     await text.click();
-    const input = p.getByLabel("Текст страницы");
-    await input.fill("Новый текст");
+    assert(await text.evaluate((el) => document.activeElement === el));
+    await p.keyboard.press("Home");
+    await p.keyboard.type("abc def");
+    assert((await text.textContent()).includes("abc def"));
+    await text.fill("Новый текст");
     await frame.getByText("Новый текст").waitFor();
-    await input.press("Escape");
+    await text.press("Escape");
     await frame.getByText(data.pages.texts["contacts.body"]).waitFor();
+    await text.click();
+    await text.fill("Новый текст");
+    await p.getByText("Сохранить и опубликовать", { exact: true }).click();
+    await p.getByText("Сохранено в Git", { exact: true }).waitFor();
     if (process.env.SHOTS)
       await p.screenshot({
         path: process.env.SHOTS + "/" + width + "-cms.png",
@@ -77,6 +137,12 @@ try {
     await p.keyboard.press("Escape");
     await p.locator("dialog[open]").waitFor({ state: "hidden" });
     await p.getByRole("button", { name: "Отменить", exact: true }).click();
+    await p.getByText("Выйти", { exact: true }).click();
+    await token.waitFor();
+    await p.reload();
+    await token.waitFor();
+    assert.equal(await token.inputValue(), "");
+    assert.equal(await p.evaluate(() => Object.values(sessionStorage).includes("test-token")), false);
     console.log(width, "OK");
   }
   assert.deepEqual(errors, []);

@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { files } from "../src/server/files";
-import { change } from "../worker/change";
+import { change } from "../src/admin/change";
 import { youtube } from "../src/content/youtube";
 test("video URLs, reorder, replace featured clip before deletion", async () => {
   assert.throws(() =>

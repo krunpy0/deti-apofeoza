@@ -4,16 +4,31 @@ import { usePathname } from "next/navigation";
 import { Media } from "../../src/admin/media";
 import { Events } from "../../src/admin/events";
 import { Context } from "../content";
-import { fields, schema } from "../../src/content/model";
-import { api, type Snapshot, type Save } from "../../src/admin/api";
+import { fields, schema, asset } from "../../src/content/model";
+import { github, repository } from "../../src/admin/git";
+import { explain, type Snapshot, type Save } from "../../src/admin/api";
+import { Brand } from "../navigation";
 import "./style.css";
+const routes = ["/", "/concerts/", "/media/", "/contacts/"];
+const tokenKey = repository + ":admin-token";
+
+function remember(token?: string) {
+  try {
+    if (token) sessionStorage.setItem(tokenKey, token);
+    else sessionStorage.removeItem(tokenKey);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 type Field = keyof typeof fields;
 export default function Admin() {
   const path = usePathname();
   const [tab, select] = useState(path.includes("media") ? "Медиа" : "Страницы");
   const [snap, set] = useState<Snapshot>();
-  const [email, identify] = useState("");
-  const [message, report] = useState("Загрузка…");
+  const [git, connect] = useState<ReturnType<typeof github>>();
+  const [message, report] = useState("");
   const [busy, lock] = useState(false);
   const [pending, dirty] = useState(false);
   const [publication, track] = useState("");
@@ -22,20 +37,38 @@ export default function Admin() {
   const [mobile, narrow] = useState(false);
   const [edit, mode] = useState(true);
   const [draft, update] = useState<Partial<Record<Field, string>>>({});
-  const [field, focus] = useState<{ key: Field; old: string }>();
   const frame = useRef<HTMLIFrameElement>(null);
   const changed = pending || Object.keys(draft).length > 0;
+  async function login(token: string) {
+    if (!token || window.top !== window.self) return;
+    lock(true);
+    report("");
+    try {
+      const client = github(token);
+      const snapshot = await client.read();
+      set(snapshot);
+      connect(client);
+      if (!remember(token))
+        report(
+          "Хранилище вкладки недоступно. После обновления потребуется войти снова.",
+        );
+    } catch (error) {
+      remember();
+      report(explain(error));
+    } finally {
+      lock(false);
+    }
+  }
   useEffect(() => {
-    api<{ email: string }>("session")
-      .then((s) => {
-        identify(s.email);
-        return api<Snapshot>("content");
-      })
-      .then((s) => {
-        set({ ...s, data: schema.parse(s.data) });
-        report("");
-      })
-      .catch((e) => report(e.message));
+    let token;
+    try {
+      token = sessionStorage.getItem(tokenKey);
+    } catch {
+      return;
+    }
+    if (!token) return;
+    const timer = window.setTimeout(() => void login(token), 0);
+    return () => window.clearTimeout(timer);
   }, []);
   useEffect(() => {
     if (!changed) return;
@@ -47,26 +80,28 @@ export default function Admin() {
     return () => window.removeEventListener("beforeunload", warn);
   }, [changed]);
   useEffect(() => {
-    if (!publication) return;
+    if (!git || !publication) return;
     let live = true;
     const timer = setInterval(async () => {
       if (document.hidden) return;
       try {
-        const r = await api<{ status: string }>("publications/" + publication);
+        const result = await git.get(publication);
         if (live) {
-          show(r.status);
-          if (!["Сборка", "Сохранено в Git"].includes(r.status))
+          show(result);
+          if (!["Сборка", "Сохранено в Git"].includes(result))
             clearInterval(timer);
         }
       } catch {
-        show("Статус временно недоступен");
+        clearInterval(timer);
+        if (live)
+          show("Сохранено в Git. Проверьте публикацию в GitHub Actions.");
       }
     }, 6000);
     return () => {
       live = false;
       clearInterval(timer);
     };
-  }, [publication]);
+  }, [publication, git]);
   useEffect(() => {
     if (!snap) return;
     const texts = { ...snap.data.pages.texts, ...draft };
@@ -88,8 +123,20 @@ export default function Admin() {
       )
         return;
       if (e.data?.ready) send();
+      if (typeof e.data?.navigate === "string") {
+        const target = routes.find((route) => asset(route) === e.data.navigate);
+        if (target) go(target);
+        return;
+      }
       const key: Field = e.data?.field;
-      if (edit && Object.hasOwn(fields, key)) focus({ key, old: texts[key] });
+      const value = e.data?.value;
+      if (!edit || !Object.hasOwn(fields, key) || typeof value !== "string")
+        return;
+      update((prev) => {
+        const next = { ...prev, [key]: value };
+        if (value === snap?.data.pages.texts[key]) delete next[key];
+        return next;
+      });
     }
     send();
     window.addEventListener("message", receive);
@@ -97,185 +144,216 @@ export default function Admin() {
   }, [snap, draft, edit, tab, page]);
   function reset() {
     update({});
-    focus(undefined);
     dirty(false);
   }
   const save: Save = async (method, path, value, file) => {
-    if (!snap || busy) return;
+    if (!git || !snap || busy) return;
     lock(true);
     track("");
     show("");
     report("");
     try {
-      const next = await api<Snapshot>(path, {
-        method,
-        headers: {
-          "If-Match": '"' + snap.sha + '"',
-          "Content-Type": "application/json",
-          "X-CMS-Request": "1",
-        },
-        body: JSON.stringify({ value, file }),
+      const next = await git.save('"' + snap.sha + '"', method, path, {
+        value,
+        file,
       });
-      set({ ...next, data: schema.parse(next.data) });
+      set(next);
       reset();
       track(next.sha);
       show("Сохранено в Git");
     } catch (e) {
-      report(e instanceof Error ? e.message : "Ошибка сети");
+      report(explain(e));
     } finally {
       lock(false);
     }
   };
-  function change(key: Field, text: string) {
-    const next = { ...draft, [key]: text };
-    if (text === snap?.data.pages.texts[key]) delete next[key];
-    update(next);
-  }
+  if (!git)
+    return (
+      <div className="cms login">
+        <div className="mast">
+          <div className="wrap bar">
+            <Brand />
+          </div>
+        </div>
+        <div className="wrap entrance">
+          <form
+            autoComplete="off"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (busy) return;
+              const form = e.currentTarget;
+              const token = form.querySelector("input")?.value.trim();
+              form.reset();
+              if (token) void login(token);
+            }}
+          >
+            <h1>Редактор сайта</h1>
+            <small>{repository} · main</small>
+            <label>
+              Токен GitHub
+              <input
+                type="password"
+                autoComplete="off"
+                required
+                disabled={busy}
+              />
+            </label>
+            <small>
+              Токен сохранится до выхода или закрытия вкладки. Нужны права
+              Contents на чтение и запись, Actions на чтение.
+            </small>
+            <button className="save" disabled={busy}>
+              {busy ? "Подключение…" : "Войти"}
+            </button>
+            <div role="status">{message}</div>
+          </form>
+          <div
+            className="sculpture"
+            aria-hidden="true"
+            style={{
+              backgroundImage: `url("${asset("/images/statue.webp")}")`,
+            }}
+          />
+        </div>
+      </div>
+    );
   return (
     <div className="cms">
-      <div className="bar">
-        <strong>Дети Апофеоза</strong>
-        {["Страницы", "Афиша", "Медиа"].map((t) => (
+      <div className="mast">
+        <div className="wrap bar">
+          <Brand />
+          {["Страницы", "Афиша", "Медиа"].map((t) => (
+            <button
+              key={t}
+              aria-pressed={tab === t}
+              disabled={busy}
+              onClick={() => {
+                if (
+                  t !== tab &&
+                  (!changed || confirm("Сбросить несохранённые изменения?"))
+                ) {
+                  reset();
+                  select(t);
+                  history.replaceState(
+                    null,
+                    "",
+                    asset(t === "Медиа" ? "/admin/media/" : "/admin/"),
+                  );
+                }
+              }}
+            >
+              {t}
+            </button>
+          ))}
+          <small>{repository}</small>
           <button
-            key={t}
-            aria-pressed={tab === t}
             disabled={busy}
             onClick={() => {
               if (
-                t !== tab &&
-                (!changed || confirm("Сбросить несохранённые изменения?"))
+                !changed ||
+                confirm("Выйти и сбросить несохранённые изменения?")
               ) {
+                remember();
+                connect(undefined);
+                set(undefined);
                 reset();
-                select(t);
-                history.replaceState(
-                  null,
-                  "",
-                  t === "Медиа" ? "/admin/media/" : "/admin/",
-                );
+                track("");
+                show("");
+                report("");
               }
             }}
           >
-            {t}
+            Выйти
           </button>
-        ))}
-        <small>{email}</small>
-        <a
-          href="/cdn-cgi/access/logout"
-          onClick={(e) => {
-            if (!confirm("Выйти из всех приложений Cloudflare Access команды?"))
-              e.preventDefault();
-          }}
-        >
-          Выйти
-        </a>
+        </div>
       </div>
-      <div role="status">
-        {status} {message}{" "}
-        {message && (
-          <a href="/admin/" target="_blank" rel="noreferrer">
-            Открыть редактор заново
-          </a>
-        )}
-      </div>
-      {snap && (
-        <Context.Provider value={{ data: snap.data, now: 0 }}>
-          <fieldset key={snap.sha + tab} disabled={busy}>
-            {tab === "Страницы" && (
-              <>
-                <div className="bar">
-                  <select
-                    aria-label="Страница"
-                    value={page}
-                    onChange={(e) => {
-                      go(e.target.value);
-                      focus(undefined);
-                    }}
-                  >
-                    {["/", "/concerts/", "/media/", "/contacts/"].map(
-                      (p, i) => (
+      <div className={tab === "Страницы" ? "desk pages" : "wrap desk"}>
+        <div role="status">
+          {status} {message}{" "}
+          {message && (
+            <a href={asset("/admin/")} target="_blank" rel="noreferrer">
+              Открыть редактор заново
+            </a>
+          )}
+        </div>
+        {snap && (
+          <Context.Provider value={{ data: snap.data, now: 0 }}>
+            <fieldset key={snap.sha + tab} disabled={busy}>
+              {tab === "Страницы" && (
+                <>
+                  <div className="bar">
+                    <select
+                      aria-label="Страница"
+                      value={page}
+                      onChange={(e) => {
+                        go(e.target.value);
+                      }}
+                    >
+                      {routes.map((p, i) => (
                         <option key={p} value={p}>
                           {["Главная", "Концерты", "Медиа", "Контакты"][i]}
                         </option>
-                      ),
-                    )}
-                  </select>
-                  <button aria-pressed={mobile} onClick={() => narrow(!mobile)}>
-                    Телефон
-                  </button>
-                  <button
-                    aria-pressed={!edit}
-                    onClick={() => {
-                      mode(!edit);
-                      focus(undefined);
-                    }}
-                  >
-                    Просмотр
-                  </button>
-                  <button disabled={!changed} onClick={reset}>
-                    Отменить всё
-                  </button>
-                  <button
-                    className="save"
-                    disabled={
-                      !changed ||
-                      !schema.shape.pages.shape.texts.safeParse({
+                      ))}
+                    </select>
+                    <button
+                      aria-pressed={mobile}
+                      onClick={() => narrow(!mobile)}
+                    >
+                      Телефон
+                    </button>
+                    <button
+                      aria-pressed={!edit}
+                      onClick={() => {
+                        mode(!edit);
+                      }}
+                    >
+                      Просмотр
+                    </button>
+                    <button disabled={!changed} onClick={reset}>
+                      Отменить всё
+                    </button>
+                    <button
+                      className="save"
+                      disabled={
+                        !changed ||
+                        !schema.shape.pages.shape.texts.safeParse({
+                          ...snap.data.pages.texts,
+                          ...draft,
+                        }).success
+                      }
+                      onClick={() => save("PATCH", "pages", draft)}
+                    >
+                      Сохранить и опубликовать
+                    </button>
+                  </div>
+                  {edit && (
+                    <small>
+                      {schema.shape.pages.shape.texts.safeParse({
                         ...snap.data.pages.texts,
                         ...draft,
                       }).success
-                    }
-                    onClick={() => save("PATCH", "pages", draft)}
-                  >
-                    Сохранить и опубликовать
-                  </button>
-                </div>
-                {field ? (
-                  <div className="bar">
-                    <textarea
-                      aria-label="Текст страницы"
-                      key={field.key}
-                      autoFocus
-                      rows={2}
-                      value={
-                        draft[field.key] ?? snap.data.pages.texts[field.key]
-                      }
-                      onChange={(e) => change(field.key, e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === "Escape") {
-                          change(field.key, field.old);
-                          focus(undefined);
-                        }
-                      }}
-                    />
-                    <button onClick={() => focus(undefined)}>Готово</button>
-                    {!fields[field.key].safeParse(draft[field.key] ?? field.old)
-                      .success && (
-                      <span>Проверьте длину и переносы строки</span>
-                    )}
-                  </div>
-                ) : (
-                  edit && (
-                    <small>
-                      Выберите текст на странице. Esc отменяет текущую правку.
+                        ? "Выберите страницу в меню. Чтобы изменить название, нажмите на текущий пункт. Esc отменяет правку."
+                        : "Проверьте пустые поля, длину текста и переносы строк."}
                     </small>
-                  )
-                )}
-                <iframe
-                  ref={frame}
-                  title="Страница сайта"
-                  src={page}
-                  style={{ width: mobile ? 390 : "100%" }}
-                />
-              </>
-            )}
-            {tab === "Афиша" && (
-              <Events data={snap.data} dirty={dirty} save={save} />
-            )}
-            {tab === "Медиа" && (
-              <Media data={snap.data} dirty={dirty} save={save} />
-            )}
-          </fieldset>
-        </Context.Provider>
-      )}
+                  )}
+                  <iframe
+                    ref={frame}
+                    title="Страница сайта"
+                    src={asset(page)}
+                    style={{ width: mobile ? 390 : "100%" }}
+                  />
+                </>
+              )}
+              {tab === "Афиша" && (
+                <Events data={snap.data} dirty={dirty} save={save} />
+              )}
+              {tab === "Медиа" && (
+                <Media data={snap.data} dirty={dirty} save={save} />
+              )}
+            </fieldset>
+          </Context.Provider>
+        )}
+      </div>
     </div>
   );
 }

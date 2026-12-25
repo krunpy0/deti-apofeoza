@@ -11,6 +11,9 @@ concurrency: pages
 jobs:
   build:
     runs-on: ubuntu-latest
+    env:
+      NEXT_PUBLIC_BASE_PATH: /${{ github.event.repository.name }}
+      NEXT_PUBLIC_GITHUB_REPOSITORY: ${{ github.repository }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,10 +25,7 @@ jobs:
       - run: npm test
       - run: npm run lint
       - run: npm run build
-        env:
-          NEXT_PUBLIC_BASE_PATH: /deti-apofeoza
       - run: node tests/export.mjs
-      - run: rm -r out/admin
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

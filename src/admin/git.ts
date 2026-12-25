@@ -1,20 +1,41 @@
-import { schema } from "../src/content/model";
+import { schema } from "../content/model";
 import { check, change } from "./change";
+export const repository =
+  process.env.NEXT_PUBLIC_GITHUB_REPOSITORY || "krunpy0/deti-apofeoza";
 export function github(token: string) {
   async function api(path: string, body?: object, method = "POST") {
     const res = await fetch(
-      "https://api.github.com/repos/krunpy0/deti-apofeoza/" + path,
+      "https://api.github.com/repos/" + repository + "/" + path,
       {
+        cache: "no-store",
+        redirect: "error",
+        credentials: "omit",
         method: body ? method : "GET",
         headers: {
           Authorization: "Bearer " + token,
-          "User-Agent": "deti-cms",
+
           "Content-Type": "application/json",
         },
         body: body ? JSON.stringify(body) : undefined,
       },
     );
-    check(res.ok, res.status === 422 || res.status === 409 ? 409 : 502);
+    if (!res.ok) {
+      if (res.status === 401) throw Error("Токен недействителен или истёк.");
+      if (
+        res.status === 429 ||
+        res.headers.get("x-ratelimit-remaining") === "0"
+      )
+        throw Error("Лимит запросов GitHub исчерпан. Повторите позже.");
+      if ([403, 404].includes(res.status))
+        throw Error(
+          "Проверьте доступ токена к репозиторию и права на запись в main.",
+        );
+      check(
+        res.status !== 409 && !(res.status === 422 && method === "PATCH"),
+        409,
+      );
+      check(false, 502);
+    }
     return res.json();
   }
   async function head() {

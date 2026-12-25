@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { github } from "../worker/git";
+import { github, repository } from "../src/admin/git";
 import { files } from "../src/server/files";
-import { change } from "../worker/change";
+import { change } from "../src/admin/change";
 import sharp from "sharp";
 test("GitHub failure, failed build, superseded revision", async (t) => {
   const sha = "a".repeat(40);
@@ -31,7 +31,7 @@ test("write tree with a single parent, reconcile lost response, restore earlier 
   let count = 0;
   t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
     const body = JSON.parse(String(init.body || "{}"));
-    const path = url.split("deti-apofeoza/")[1];
+    const path = url.split(repository + "/")[1];
     if (path === "commits/main")
       return Response.json({ sha, commit: { tree: { sha: "tree" } } });
     if (path.startsWith("contents/")) {

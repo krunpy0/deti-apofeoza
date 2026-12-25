@@ -37,7 +37,7 @@ export function Socials({ labels = false }: { labels?: boolean }) {
   );
 }
 
-function Brand() {
+export function Brand() {
   return (
     <Link className="brand" href="/">
       <Image
@@ -52,6 +52,7 @@ function Brand() {
 }
 
 function Menu({ path }: { path: string }) {
+  const current = path.replace(/\/$/, "") || "/";
   const [open, setOpen] = useState(false);
   const toggle = useRef<HTMLButtonElement>(null);
   return (
@@ -93,9 +94,9 @@ function Menu({ path }: { path: string }) {
             <Link
               href={url}
               key={url}
-              aria-current={path === url ? "page" : undefined}
+              aria-current={current === url ? "page" : undefined}
             >
-              {<Text name={label} />}
+              <Text name={label} editable={current === url} />
             </Link>
           ))}
         </nav>

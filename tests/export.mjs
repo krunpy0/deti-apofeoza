@@ -1,7 +1,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
-const base = "/deti-apofeoza";
-for (const p of ["", "media", "concerts", "contacts"]) {
+const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "/deti-apofeoza";
+for (const p of ["", "media", "concerts", "contacts", "admin", "admin/media"]) {
   const html = readFileSync("out/" + p + "/index.html", "utf8");
   for (const m of html.matchAll(
     /<(?:a|img|script|link) [^>]*?\b(?:href|src)="(\/[^"]*)"[^>]*>/g,

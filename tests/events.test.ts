@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { files } from "../src/server/files";
-import { change } from "../worker/change";
+import { change } from "../src/admin/change";
 import { past } from "../src/content/model";
 test("create, update and delete concert with explicit end", async () => {
   const c = files.read();

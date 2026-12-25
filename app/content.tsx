@@ -1,5 +1,12 @@
 "use client";
-import { createContext, useContext, useEffect, useState } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  useState,
+} from "react";
 import type { Content, fields } from "../src/content/model";
 export const Context = createContext<{
   data: Content;
@@ -11,15 +18,61 @@ export function useContent() {
   if (!c) throw Error("Missing content");
   return c;
 }
-export function Text({ name }: { name: keyof typeof fields }) {
+export function Text({
+  name,
+  editable = true,
+}: {
+  name: keyof typeof fields;
+  editable?: boolean;
+}) {
+  const { data, edit } = useContent();
+  const text = data.pages.texts[name];
+  const ref = useRef<HTMLSpanElement>(null);
+  const original = useRef(text);
+  // Let the browser manage the selection while typing.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (edit && el && document.activeElement !== el && el.textContent !== text)
+      el.textContent = text;
+  }, [edit, text]);
+
+  function send(value: string) {
+    parent.postMessage({ field: name, value }, location.origin);
+  }
+
+  if (!edit || !editable)
+    return (
+      <span key="view" data-field={name} style={{ whiteSpace: "pre-line" }}>
+        {text}
+      </span>
+    );
   return (
     <span
+      key="edit"
+      ref={ref}
       data-field={name}
-      tabIndex={useContent().edit ? 0 : undefined}
-      style={{ whiteSpace: "pre-line" }}
-    >
-      {useContent().data.pages.texts[name]}
-    </span>
+      contentEditable="plaintext-only"
+      style={{ whiteSpace: "pre-wrap" }}
+      onFocus={(e) => {
+        original.current = e.currentTarget.textContent;
+      }}
+      onInput={(e) => send(e.currentTarget.textContent)}
+      onKeyDown={(e) => {
+        if (e.nativeEvent.isComposing) return;
+        if (e.key === "Escape") {
+          e.preventDefault();
+          e.currentTarget.textContent = original.current;
+          send(original.current);
+          e.currentTarget.blur();
+        } else if (
+          e.key === "Enter" &&
+          !["home.body", "contacts.body", "contacts.press"].includes(name)
+        ) {
+          e.preventDefault();
+          e.currentTarget.blur();
+        }
+      }}
+    />
   );
 }
 export function Provider({
@@ -41,19 +94,33 @@ export function Provider({
     return () => window.removeEventListener("message", receive);
   }, []);
   useEffect(() => {
-    if (!preview?.edit) return;
+    if (!preview) return;
+    const editing = preview.edit;
     function click(e: MouseEvent | KeyboardEvent) {
       if (e instanceof KeyboardEvent && e.key !== "Enter" && e.key !== " ")
         return;
       if (!(e.target instanceof Element)) return;
+      const link = e.target.closest<HTMLAnchorElement>("nav a, a.brand");
+      if (
+        link &&
+        link.origin === location.origin &&
+        link.pathname !== location.pathname
+      ) {
+        if (e instanceof KeyboardEvent && e.key !== "Enter") return;
+        e.preventDefault();
+        e.stopPropagation();
+        parent.postMessage({ navigate: link.pathname }, location.origin);
+        return;
+      }
+      if (!editing) return;
       const el = e.target.closest<HTMLElement>("[data-field]");
+      if (el && e instanceof KeyboardEvent) return;
       if (el || e.target.closest("a")) {
         e.preventDefault();
         e.stopPropagation();
       }
-      if (el) parent.postMessage({ field: el.dataset.field }, location.origin);
     }
-    document.body.classList.add("editing");
+    if (editing) document.body.classList.add("editing");
     document.addEventListener("click", click, true);
     document.addEventListener("keydown", click, true);
     return () => {
@@ -61,7 +128,7 @@ export function Provider({
       document.removeEventListener("click", click, true);
       document.removeEventListener("keydown", click, true);
     };
-  }, [preview?.edit]);
+  }, [preview]);
   return (
     <Context.Provider
       value={{

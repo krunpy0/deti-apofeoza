@@ -550,4 +550,8 @@ figcaption {
     font-size: 16px;
   }
 }
-.editing [data-field]:is(:hover,:focus){outline:2px solid #ffa7b5;outline-offset:3px;cursor:text}
+.editing [data-field][contenteditable]:is(:hover,:focus){outline:2px solid white;outline-offset:4px;cursor:text}
+.editing [data-field]:is(:empty, :has(> br:only-child))::before {
+  content: "Введите текст";
+  opacity: 0.6;
+}

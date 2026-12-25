@@ -1,6 +1,6 @@
 import { z } from "zod";
-import { schema, images, fields, type Content } from "../src/content/model";
-import { youtube } from "../src/content/youtube";
+import { schema, images, fields, type Content } from "../content/model";
+import { youtube } from "../content/youtube";
 export function check(valid: unknown, status = 400): asserts valid {
   if (!valid) throw new Response(null, { status });
 }

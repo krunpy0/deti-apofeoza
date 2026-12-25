@@ -14,7 +14,6 @@
   "dependencies": {
     "@fontsource-variable/montserrat": "^6.0.0",
     "@fontsource-variable/roboto": "^6.0.0",
-    "jose": "^6.3.1",
     "next": "16.5.3",
     "react": "19.3.1",
     "react-dom": "19.3.1",
@@ -32,7 +31,6 @@
     "sharp": "^0.35.6",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
-    "typescript": "^5",
-    "wrangler": "^4.177.0"
+    "typescript": "^5"
   }
 }
