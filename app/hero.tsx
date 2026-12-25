@@ -24,7 +24,7 @@ export function Hero() {
       hole = aperture.current;
     if (!root || !frame || !post || !hole) return;
     const skip = frame.querySelector("a");
-    const image = post.querySelector("a");
+    const image = post.querySelector(".video");
     if (!skip || !image) return;
     const pointer = window.matchMedia("(pointer: fine)");
     let drift = 0;
@@ -245,9 +245,7 @@ export function Hero() {
         </svg>
         <div className="release" ref={promo} id="release" tabIndex={-1}>
           <div className="feature">
-            <Link href="/media#prosti">
-              <Cover />
-            </Link>
+            <Cover />
             <div className="intro">
               <p>
                 🤍 Йоу, нефоры и нефорята!

@@ -54,7 +54,7 @@
   width: min(1200px, 100vw, (100svh - var(--header) - 112px) * 16/9);
   min-width: min(100vw, 450px);
 }
-.feature > a {
+.feature > .video {
   display: block;
 }
 .feature img {
@@ -148,7 +148,8 @@
   .moving .feature img {
     transform: var(--poster);
   }
-  .moving .intro {
+  .moving .intro,
+  .moving .feature .play {
     opacity: var(--text);
   }
 }
