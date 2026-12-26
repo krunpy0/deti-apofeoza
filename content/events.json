@@ -46,6 +46,13 @@
       "title": "TRAMONTANA",
       "images": [
         {
+          "id": "998350b3-17fe-4cd0-bc88-ccaecadd3b41",
+          "src": "/posters/b463ecf157bd637fb840ee2c9d4447918bd5f35d0d535cbe0d57900b5c909810.webp",
+          "width": 1280,
+          "height": 1280,
+          "alt": "Афиша концерта"
+        },
+        {
           "id": "479f4d10-592c-48ff-bc81-50223968944b",
           "src": "/media/6add16de38dee39672d49a05d46c1000e993da894e6a6430f05f63b338c17487.webp",
           "width": 800,
@@ -106,13 +113,6 @@
           "src": "/posters/1fe6082631a40a12e0032e1f35dc0d9d0c53e9a5d85dc5dcb4545790070b2a94.webp",
           "width": 1080,
           "height": 487,
-          "alt": "Фото с выступления — Клубный концерт"
-        },
-        {
-          "id": "ef174ec3-45a0-4fd1-aafa-8d7821ed1a12",
-          "src": "/posters/4814c18f55e8eb33b2b7ff3ec20936210f4618be6498132e2e879a0733625d3b.webp",
-          "width": 577,
-          "height": 1280,
           "alt": "Фото с выступления — Клубный концерт"
         }
       ],
