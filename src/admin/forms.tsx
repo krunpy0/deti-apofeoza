@@ -25,11 +25,17 @@ export function Field({
     </label>
   );
 }
-export function Upload({ on }: { on: (i: Picture) => void }) {
+export function Upload({
+  on,
+  label = "Изображение · JPG, PNG или WebP",
+}: {
+  on: (i: Picture) => void;
+  label?: string;
+}) {
   const [error, set] = useState("");
   return (
     <label>
-      Изображение · JPG, PNG или WebP
+      {label}
       <input
         type="file"
         accept="image/png,image/jpeg,image/webp"
@@ -68,6 +74,7 @@ export function Upload({ on }: { on: (i: Picture) => void }) {
                   height: canvas.height,
                   alt: "",
                 });
+                input.value = "";
                 set("");
                 return;
               }

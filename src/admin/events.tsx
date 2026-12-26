@@ -1,6 +1,7 @@
+import Image from "next/image";
 import { ArchiveCard } from "../../app/archive";
 import { useState } from "react";
-import { event, past, type Content, type Show } from "../content/model";
+import { asset, event, past, type Content, type Show } from "../content/model";
 import { Poster } from "../../app/event";
 import { Field, Upload, encode, Actions } from "./forms";
 type Props = {
@@ -194,46 +195,66 @@ export function Events({
             ))}
           </select>
         </label>
-        <p>
-          Первое фото — обложка архива. Если фотографий нет, используем обложку
-          видео.
-        </p>
-        {e.images.map((i, j) => (
-          <div key={i.id}>
-            <Field
-              label={"Описание фото " + (j + 1)}
-              value={i.alt}
-              on={(alt) =>
-                update({
-                  ...e,
-                  images: e.images.map((x) => (x === i ? { ...i, alt } : x)),
-                })
-              }
-            />
-            {j > 0 && (
-              <button
-                onClick={() =>
+        <section className="concert-photos" aria-label="Фотографии концерта">
+          <h3>Фотографии концерта</h3>
+          {e.images.length === 0 && (
+            <p>
+              {videos.find((v) => v.id === e.videoId)?.image
+                ? "В архиве обложкой служит изображение из выбранного видео. Загрузите фото, чтобы заменить его."
+                : "Первое добавленное фото станет обложкой концерта в архиве."}
+            </p>
+          )}
+          {e.images.map((i, j) => (
+            <div key={i.id} className="concert-photo">
+              <Image
+                src={asset(i.src)}
+                alt={i.alt}
+                width={i.width}
+                height={i.height}
+              />
+              <strong>
+                {j === 0 ? "Обложка концерта в архиве" : "Фото " + (j + 1)}
+              </strong>
+              <Field
+                label="Что изображено на фото? (обязательно, до 120 символов)"
+                value={i.alt}
+                on={(alt) =>
                   update({
                     ...e,
-                    images: [i, ...e.images.filter((x) => x !== i)],
+                    images: e.images.map((x) => (x === i ? { ...i, alt } : x)),
                   })
                 }
-              >
-                Сделать обложкой
-              </button>
-            )}
-            <button
-              onClick={() =>
-                update({ ...e, images: e.images.filter((x) => x !== i) })
-              }
-            >
-              Убрать фото
-            </button>
-          </div>
-        ))}
-        {e.images.length < 10 && (
-          <Upload on={(i) => update({ ...e, images: [...e.images, i] })} />
-        )}
+              />
+              <div className="photo-actions">
+                {j > 0 && (
+                  <button
+                    onClick={() =>
+                      update({
+                        ...e,
+                        images: [i, ...e.images.filter((x) => x !== i)],
+                      })
+                    }
+                  >
+                    Сделать обложкой
+                  </button>
+                )}
+                <button
+                  onClick={() =>
+                    update({ ...e, images: e.images.filter((x) => x !== i) })
+                  }
+                >
+                  Убрать из концерта
+                </button>
+              </div>
+            </div>
+          ))}
+          {e.images.length < 10 && (
+            <Upload
+              label="Добавить фото · JPG, PNG или WebP до 25 МБ"
+              on={(i) => update({ ...e, images: [...e.images, i] })}
+            />
+          )}
+        </section>
         {!valid && (
           <p>Заполните поля, проверьте даты со смещением и описания фото.</p>
         )}

@@ -259,3 +259,36 @@ body:has(.cms) > footer {
 .cms .contact-settings input[aria-invalid="true"] {
   border-color: #ff7979;
 }
+
+.cms .concert-photos {
+  display: grid;
+  gap: 16px;
+  margin-block: 24px;
+}
+.cms .concert-photo {
+  display: grid;
+  grid-template-columns: 72px 1fr;
+  align-items: center;
+  gap: 12px;
+  padding: 16px;
+  border: 1px solid #888;
+  border-radius: 6px;
+}
+.cms .concert-photo img {
+  width: 72px;
+  height: 72px;
+  object-fit: contain;
+}
+.cms .concert-photo label,
+.cms .photo-actions {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+.cms .photo-actions {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+.cms .photo-actions button {
+  text-decoration: underline;
+}
