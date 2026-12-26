@@ -120,7 +120,8 @@ export function Media({
         ))}
       </>
     );
-  const { image, id, caption, title } = item;
+  const { id, caption, title } = item;
+  const image = photos ? { ...item.image, alt: caption } : item.image;
   const update = (patch: Partial<Clip>) => {
     set({ ...item, ...patch });
     dirty(true);
@@ -157,16 +158,18 @@ export function Media({
           </>
         )}
         <Field
-          label="Подпись"
+          label={photos ? "Подпись к фотографии" : "Подпись"}
           value={caption}
           on={(caption) => update({ caption })}
         />
         <Upload on={(next) => update({ image: { ...next, alt: image.alt } })} />
-        <Field
-          label="Описание изображения"
-          value={image.alt}
-          on={(alt) => update({ image: { ...image, alt } })}
-        />
+        {!photos && (
+          <Field
+            label="Описание изображения"
+            value={image.alt}
+            on={(alt) => update({ image: { ...image, alt } })}
+          />
+        )}
         {draft.featuredVideoId === id && (
           <p>Чтобы удалить ролик, сначала сделайте главным другой.</p>
         )}

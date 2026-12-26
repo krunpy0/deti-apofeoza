@@ -199,7 +199,7 @@ export function Events({
       </section>
       <section>
         {"year" in e || (Number.isFinite(Date.parse(e.start)) && valid) ? (
-          [false, true].map((full) => (
+          (past(e, now) ? [true] : [false, true]).map((full) => (
             <div key={String(full)}>
               <h3>{full ? "Концерты" : "Главная"}</h3>
               <div className="event band">
@@ -208,7 +208,7 @@ export function Events({
             </div>
           ))
         ) : (
-          <p>Здесь появятся оба варианта афиши.</p>
+          <p>Здесь появится предпросмотр афиши.</p>
         )}
       </section>
     </div>

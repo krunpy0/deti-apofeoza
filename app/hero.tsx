@@ -67,7 +67,6 @@ export function Hero() {
       const dx = drift * (1 - ramp(p, 0, 0.24));
       style.setProperty("--drift", dx + "px");
       const approach = ramp(p, 0, 0.48);
-      const settle = ramp(p, 0.77, 0.96);
       const base = Math.max(w, (h * 16) / 9);
       // Position of the original emblem and its lower opening in the 1680×945 plate.
       const initial = Math.min((base * 608) / 946 / 1.25, w * 1.32);
@@ -104,7 +103,9 @@ export function Hero() {
       // settles back into this rectangle without swapping sources.
       const box = image.getBoundingClientRect();
       const cover = Math.max(w / box.width, h / box.height);
-      const focus = 1 - ramp(p, 0.48, 0.66);
+      // Overlap both eases so the poster keeps moving through fullscreen.
+      const focus = 1 - ramp(p, 0.48, 0.71);
+      const settle = ramp(p, 0.59, 0.96);
       // The singer is 76% across the photo. Start with their position at
       // the aperture and interpolate to a crop that covers the whole stage.
       const closeup = Math.max(cover, w / (0.48 * box.width));
