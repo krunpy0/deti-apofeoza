@@ -10,6 +10,8 @@ test("video URLs, reorder, replace featured clip before deletion", async () => {
   const c = files.read(),
     v = c.media.videos[0],
     id = crypto.randomUUID();
+  const original = c.media.videos.map((video) => video.id);
+  const featured = c.media.featuredVideoId;
   await change(c, "POST", "media", {
     value: {
       id,
@@ -21,12 +23,20 @@ test("video URLs, reorder, replace featured clip before deletion", async () => {
   });
   await change(c, "PATCH", "media", {
     value: {
-      videos: [id, v.id],
+      videos: [id, ...original],
       photos: c.media.photos.map((x) => x.id),
       featuredVideoId: id,
     },
   });
   assert.equal(c.media.videos[0].id, id);
-  await change(c, "DELETE", "media/" + v.id, { value: null });
-  assert.equal(c.media.videos.length, 1);
+  assert.equal(c.media.featuredVideoId, id);
+  await change(c, "PATCH", "media", {
+    value: {
+      videos: [...original, id],
+      photos: c.media.photos.map((x) => x.id),
+      featuredVideoId: featured,
+    },
+  });
+  await change(c, "DELETE", "media/" + id, { value: null });
+  assert.deepEqual(c.media.videos.map((video) => video.id), original);
 });
