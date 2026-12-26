@@ -22,7 +22,13 @@ export function Socials({ labels = false }: { labels?: boolean }) {
   return (
     <div className={labels ? "channels" : "icons"}>
       {networks.map(([icon, name, url]) => (
-        <a key={icon} href={url} aria-label={name}>
+        <a
+          key={icon}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={name}
+        >
           <Image
             loading="eager"
             src={`${process.env.NEXT_PUBLIC_BASE_PATH || ""}/images/${icon}.svg`}
