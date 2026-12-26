@@ -35,6 +35,8 @@ export function Hero() {
     const preview = query.has("screenshot") || query.has("p");
     let progress = 0;
     let lastFrame = 0;
+    let lastTouchMove = -Infinity;
+    let releaseStop: "off" | "armed" | "holding" = "off";
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce), (max-height: 479px)",
     );
@@ -63,26 +65,38 @@ export function Hero() {
       if (!active) return;
       const { width: w, height: h, top } = frame.getBoundingClientRect();
       const distance = root.offsetHeight - h;
-      const target = Math.min(
-        1,
-        Math.max(0, -root.getBoundingClientRect().top / distance),
-      );
+      const scrolled = -root.getBoundingClientRect().top;
+      const target = Math.min(1, Math.max(0, scrolled / distance));
       // A fast swipe can cross much of the scene between two frames.
-      const touch = !pointer.matches && w <= 767;
+      const swipe = !pointer.matches && w <= 767 && now - lastTouchMove < 1200;
+      if (swipe && releaseStop === "armed" && scrolled > distance) {
+        releaseStop = progress < 0.98 || scrolled - distance > 12 ? "holding" : "off";
+      }
+      if (swipe && releaseStop === "holding" && scrolled > distance) {
+        // Cancel this fling at the last sticky frame. A new gesture can continue.
+        lastTouchMove = now;
+        window.scrollTo({
+          top: window.scrollY - scrolled + distance,
+          behavior: "instant",
+        });
+      }
       const delta = target - progress;
-      if (
+      const elapsed = lastFrame ? Math.min(now - lastFrame, 32) : 16;
+      if (now && !preview && swipe && delta > elapsed / 650) {
+        // Only fast forward swipes need a speed limit, even past the sticky end.
+        progress += elapsed / 650;
+        lastFrame = now;
+        schedule();
+      } else if (
         now &&
         !preview &&
+        !swipe &&
         target > 0 &&
         target < 1 &&
         Math.abs(delta) > 0.0002 &&
-        (touch || Math.abs(delta) < 0.22)
+        Math.abs(delta) < 0.22
       ) {
-        const elapsed = lastFrame ? Math.min(now - lastFrame, 32) : 16;
-        const step = delta * (1 - Math.exp(-elapsed / (touch ? 80 : 58)));
-        // Limit the zoom speed on touch without slowing native scrolling.
-        const limit = elapsed / 450;
-        progress += touch ? Math.max(-limit, Math.min(limit, step)) : step;
+        progress += delta * (1 - Math.exp(-elapsed / 58));
         lastFrame = now;
         schedule();
       } else {
@@ -175,6 +189,18 @@ export function Hero() {
       drift = (e.clientX / innerWidth - 0.5) * 10;
       schedule();
     }
+    const onTouchStart = (event: TouchEvent) => {
+      releaseStop =
+        active && !preview && !pointer.matches && event.touches.length === 1 &&
+        root.getBoundingClientRect().bottom > frame.offsetHeight + 1
+          ? "armed"
+          : "off";
+      lastTouchMove = -Infinity;
+    };
+    function onTouchMove(event: TouchEvent) {
+      if (!active || preview || pointer.matches || event.touches.length !== 1) return;
+      lastTouchMove = performance.now();
+    }
     function schedule() {
       if (!raf && active) raf = requestAnimationFrame(render);
     }
@@ -183,6 +209,8 @@ export function Hero() {
     resize.observe(post);
     reduced.addEventListener("change", setup);
     window.addEventListener("pointermove", onPointer);
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchmove", onTouchMove, { passive: true });
     window.addEventListener("scroll", schedule, { passive: true });
     Promise.all(assets.map((img) => img.decode().catch(() => {}))).then(
       async () => {
@@ -212,6 +240,8 @@ export function Hero() {
       cancelAnimationFrame(raf);
       resize.disconnect();
       window.removeEventListener("pointermove", onPointer);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchmove", onTouchMove);
       window.removeEventListener("scroll", schedule);
       reduced.removeEventListener("change", setup);
       document.body.removeAttribute("id");
