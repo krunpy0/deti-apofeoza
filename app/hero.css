@@ -144,6 +144,7 @@
     background: #2a0000;
   }
   .hero-background {
+    transform: scale(calc(1 + var(--spread) * 0.055));
     position: absolute;
     inset: 0;
     width: 100%;
@@ -153,9 +154,13 @@
   }
   .wing-left,
   .wing-right {
-    transform: translateX(calc(var(--side) * var(--spread) * 1.65%))
-      rotate(calc(var(--side) * var(--spread) * -3deg))
-      scale(calc(1 + var(--spread) * 0.1));
+    /* Keep feathers in frame when the wide artwork is cropped to portrait. */
+    translate: calc(var(--side) * clamp(-10%, 25vw - 12%, 0px)) 0;
+    transform: perspective(max(100vw, var(--hero-height) * 16 / 9))
+      translateX(calc(var(--side) * var(--spread) * 1.65%))
+      rotateZ(calc(var(--side) * var(--lift) * -9deg))
+      rotateY(calc(var(--side) * var(--unfold) * -19deg))
+      scale(calc(1 + var(--spread) * 0.14));
   }
   .wing-left {
     --side: -1;

@@ -93,6 +93,10 @@ export function Hero() {
       );
       style.setProperty("--center", center + "px");
       style.setProperty("--spread", String(approach));
+      // The wing tips rise first, then ease back as the camera passes the mark.
+      const lift = ramp(p, 0, 0.21) - 0.42 * ramp(p, 0.21, 0.46);
+      style.setProperty("--lift", String(lift));
+      style.setProperty("--unfold", String(ramp(p, 0.04, 0.36)));
       style.setProperty(
         "--brightness",
         String(0.7 - 0.65 * ramp(p, 0.08, 0.56)),
