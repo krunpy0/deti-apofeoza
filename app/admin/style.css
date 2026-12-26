@@ -243,3 +243,19 @@ body:has(.cms) > footer {
     text-align: center;
   }
 }
+
+.cms .contact-settings {
+  margin: 16px var(--gutter);
+}
+.contact-settings summary {
+  cursor: pointer;
+}
+.contact-settings > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr));
+  gap: 12px 20px;
+  font-size: 14px;
+}
+.cms .contact-settings input[aria-invalid="true"] {
+  border-color: #ff7979;
+}

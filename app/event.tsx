@@ -13,6 +13,10 @@ export function Pictures({ show }: { show: Show }) {
 export function Poster({ show: e, full }: { show: Show; full: boolean }) {
   if (!("start" in e)) return <Pictures show={e} />;
   const d = new Date(e.start);
+  const address = e.address.trim();
+  const city = e.city.trim();
+  const title = e.title.trim();
+  const summary = e.short.trim();
   return (
     <article id={"event-" + e.id}>
       <div className="bill">
@@ -33,13 +37,17 @@ export function Poster({ show: e, full }: { show: Show; full: boolean }) {
         <div className="venue">
           <h2>{e.venue}</h2>
           <p>
-            {e.city}, {e.address}
+            {address === city || address.startsWith(city + ",")
+              ? address
+              : [city, address].filter(Boolean).join(", ")}
           </p>
         </div>
         <div>{e.start.slice(11, 16)}</div>
       </div>
       <p className="details">
-        {e.title} · {e.short}
+        {summary === title || summary.startsWith(title + " ")
+          ? summary
+          : [title, summary].filter(Boolean).join(" · ")}
       </p>
       {full ? (
         <>

@@ -11,7 +11,7 @@
     "contacts.title": "Контакты",
     "contacts.first": "Пригласить",
     "contacts.second": "группу",
-    "contacts.body": "Напишите, где и когда пройдёт концерт.",
+    "contacts.body": "Укажите город, дату, площадку и формат выступления. Оставьте контакт для ответа.",
     "contacts.about": "О группе",
     "contacts.press": "«Дети Апофеоза» — группа из Миасса. Играют поп-рок и поп-панк.",
     "media.title": "Медиа",
@@ -26,6 +26,12 @@
     "nav.home": "Главная",
     "nav.events": "Концерты",
     "nav.media": "Медиа",
-    "nav.contacts": "Контакты"
+    "nav.contacts": "Контакты",
+    "contacts.manager": "",
+    "contacts.phone": "",
+    "contacts.email": "",
+    "contacts.vk": "https://vk.com/childrenofapotheosis",
+    "contacts.telegram": "https://t.me/Deti_Apofeoza",
+    "contacts.youtube": "https://www.youtube.com/@deti_apofeoza"
   }
 }

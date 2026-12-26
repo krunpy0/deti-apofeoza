@@ -11,6 +11,14 @@ import { stage } from "../../src/admin/forms";
 import { Brand } from "../navigation";
 import "./style.css";
 const routes = ["/", "/concerts/", "/media/", "/contacts/"];
+const contactInputs = [
+  ["contacts.manager", "Контактное лицо", "Имя или роль"],
+  ["contacts.phone", "Телефон", "От 7 до 15 цифр"],
+  ["contacts.email", "Почта", "name@example.com"],
+  ["contacts.vk", "ВКонтакте", "https://vk.com/…"],
+  ["contacts.telegram", "Telegram", "https://t.me/…"],
+  ["contacts.youtube", "YouTube", "https://youtube.com/…"],
+] as const;
 const tokenKey = repository + ":admin-token";
 
 function remember(token?: string) {
@@ -400,6 +408,44 @@ export default function Admin() {
                         ? "Выберите страницу в меню. Чтобы изменить название, нажмите на текущий пункт. Esc отменяет правку."
                         : "Проверьте пустые поля, длину текста и переносы строк."}
                     </small>
+                  )}
+                  {edit && page === "/contacts/" && (
+                    <details className="contact-settings" open>
+                      <summary>Контактные данные и соцсети</summary>
+                      <small>
+                        Пустые поля скрыты. Ссылки на соцсети меняются на всём
+                        сайте.
+                      </small>
+                      <div>
+                        {contactInputs.map(([key, label, hint]) => {
+                          const value =
+                            draft[key] ?? snap.data.pages.texts[key];
+                          const invalid = !fields[key].safeParse(value).success;
+                          return (
+                            <label key={key}>
+                              {label}
+                              <input
+                                value={value}
+                                placeholder={hint}
+                                aria-invalid={invalid}
+                                onChange={(event) => {
+                                  const text = event.target.value.trimStart();
+                                  update((prev) => {
+                                    const next = { ...prev, [key]: text };
+                                    if (text === snap.data.pages.texts[key])
+                                      delete next[key];
+                                    return next;
+                                  });
+                                }}
+                              />
+                              {invalid && (
+                                <small>Проверьте формат — {hint}</small>
+                              )}
+                            </label>
+                          );
+                        })}
+                      </div>
+                    </details>
                   )}
                   <iframe
                     ref={frame}

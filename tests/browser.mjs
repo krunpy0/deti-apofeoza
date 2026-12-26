@@ -91,6 +91,15 @@ try {
     await frame.locator('[data-field="contacts.body"]').waitFor();
     assert.equal(await p.getByLabel("Страница", { exact: true }).inputValue(), "/contacts/");
     await openMenu();
+    await p.getByLabel("Почта", { exact: true }).fill("booking@example.com");
+    await frame.locator('a[href="mailto:booking@example.com"]').waitFor();
+    await p.getByRole("textbox", { name: "Телефон" }).fill("+7 (900) 123-45-67");
+    await frame.locator('a[href="tel:+79001234567"]').waitFor();
+    await p.getByRole("textbox", { name: "Telegram" }).fill("javascript:alert(1)");
+    assert(await p.getByRole("button", {name:"Опубликовать"}).isDisabled());
+    await p.locator(".contact-settings input[aria-invalid=true]").fill("https://t.me/example");
+    await frame.locator('.direct a[href="https://t.me/example"]').waitFor();
+    assert(await frame.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth));
     const active = frame.locator('nav [aria-current] [data-field="nav.contacts"]');
     await active.fill("Связь");
     await frame.locator('nav [data-field="nav.home"]').click();

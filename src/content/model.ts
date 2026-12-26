@@ -6,7 +6,22 @@ const line = z
   .max(120)
   .regex(/^[^\r\n]+$/);
 const body = z.string().trim().min(1).max(2000);
+const social = z
+  .url({ protocol: /^https$/ })
+  .max(500)
+  .or(z.literal(""));
 export const fields = {
+  "contacts.manager": line.or(z.literal("")),
+  "contacts.phone": z
+    .string()
+    .regex(/^\+?[\d ()-]+$/)
+    .max(32)
+    .refine((v) => /^\d{7,15}$/.test(v.replace(/\D/g, "")))
+    .or(z.literal("")),
+  "contacts.email": z.email().or(z.literal("")),
+  "contacts.vk": social,
+  "contacts.telegram": social,
+  "contacts.youtube": social,
   "home.about": line,
   "home.body": body,
   "home.photos": line,
@@ -126,7 +141,24 @@ export function past(e: Show, now: Date) {
 }
 export const schema = z
   .strictObject({
-    pages: z.strictObject({ ...version, texts: z.strictObject(fields) }),
+    pages: z.strictObject({
+      ...version,
+      texts: z.strictObject({
+        ...fields,
+        "contacts.manager": fields["contacts.manager"].default(""),
+        "contacts.phone": fields["contacts.phone"].default(""),
+        "contacts.email": fields["contacts.email"].default(""),
+        "contacts.vk": fields["contacts.vk"].default(
+          "https://vk.com/childrenofapotheosis",
+        ),
+        "contacts.telegram": fields["contacts.telegram"].default(
+          "https://t.me/Deti_Apofeoza",
+        ),
+        "contacts.youtube": fields["contacts.youtube"].default(
+          "https://www.youtube.com/@deti_apofeoza",
+        ),
+      }),
+    }),
     events: z.strictObject({ ...version, events: z.array(event) }),
     media: z.strictObject({
       ...version,

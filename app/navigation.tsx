@@ -1,6 +1,6 @@
 "use client";
 
-import { Text } from "./content";
+import { Text, useContent } from "./content";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname } from "next/navigation";
@@ -13,18 +13,23 @@ const routes = [
   ["/contacts", "nav.contacts"],
 ] as const;
 const networks = [
-  ["vk", "ВКонтакте", "https://vk.com/childrenofapotheosis"],
-  ["telegram", "Telegram", "https://t.me/Deti_Apofeoza"],
-  ["youtube", "YouTube", "https://www.youtube.com/@deti_apofeoza"],
-];
+  ["vk", "ВКонтакте", "contacts.vk"],
+  ["telegram", "Telegram", "contacts.telegram"],
+  ["youtube", "YouTube", "contacts.youtube"],
+] as const;
 
 export function Socials({ labels = false }: { labels?: boolean }) {
+  const { data } = useContent();
+  const links = networks.filter(([, , key]) =>
+    data.pages.texts[key].toLowerCase().startsWith("https://"),
+  );
+  if (!links.length) return null;
   return (
     <div className={labels ? "channels" : "icons"}>
-      {networks.map(([icon, name, url]) => (
+      {links.map(([icon, name, key]) => (
         <a
           key={icon}
-          href={url}
+          href={data.pages.texts[key]}
           target="_blank"
           rel="noopener noreferrer"
           aria-label={name}
