@@ -248,36 +248,6 @@ export function Hero() {
               />
             ))}
           </div>
-          <a
-            href="#release"
-            className="skip"
-            aria-label="К следующему разделу"
-            onClick={(e) => {
-              if (!track.current?.classList.contains("moving")) return;
-              e.preventDefault();
-              const root = track.current;
-              window.scrollTo({
-                top:
-                  root.getBoundingClientRect().bottom +
-                  window.scrollY -
-                  stage.current!.offsetHeight,
-                behavior: "instant",
-              });
-              if (promo.current) {
-                promo.current.inert = false;
-                promo.current.focus({ preventScroll: true });
-              }
-            }}
-          >
-            <svg width="36" height="36" viewBox="0 0 36 36" aria-hidden="true">
-              <path
-                d="M8 13L18 23L28 13"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-              />
-            </svg>
-          </a>
         </div>
         <svg width="0" height="0" className="mask" aria-hidden="true">
           <defs>
