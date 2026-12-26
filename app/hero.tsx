@@ -67,7 +67,8 @@ export function Hero() {
         1,
         Math.max(0, -root.getBoundingClientRect().top / distance),
       );
-      // Smooth small wheel steps without delaying jumps, restoration or the skip link.
+      // A fast swipe can cross much of the scene between two frames.
+      const touch = !pointer.matches && w <= 767;
       const delta = target - progress;
       if (
         now &&
@@ -75,10 +76,13 @@ export function Hero() {
         target > 0 &&
         target < 1 &&
         Math.abs(delta) > 0.0002 &&
-        Math.abs(delta) < 0.22
+        (touch || Math.abs(delta) < 0.22)
       ) {
         const elapsed = lastFrame ? Math.min(now - lastFrame, 32) : 16;
-        progress += delta * (1 - Math.exp(-elapsed / 58));
+        const step = delta * (1 - Math.exp(-elapsed / (touch ? 80 : 58)));
+        // Limit the zoom speed on touch without slowing native scrolling.
+        const limit = elapsed / 450;
+        progress += touch ? Math.max(-limit, Math.min(limit, step)) : step;
         lastFrame = now;
         schedule();
       } else {

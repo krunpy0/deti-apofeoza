@@ -231,6 +231,8 @@
 }
 @media (prefers-reduced-motion: no-preference) and (min-height: 480px) and (max-width: 767px) {
   .moving {
+    /* Paint behind the browser bars before they retract during a swipe. */
+    --hero-height: 100lvh;
     height: calc(var(--hero-height) + 145svh);
   }
 }
