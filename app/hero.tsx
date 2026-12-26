@@ -32,6 +32,9 @@ export function Hero() {
     const pointer = window.matchMedia("(pointer: fine)");
     let drift = 0;
     const query = new URLSearchParams(location.search);
+    const preview = query.has("screenshot") || query.has("p");
+    let progress = 0;
+    let lastFrame = 0;
     const reduced = window.matchMedia(
       "(prefers-reduced-motion: reduce), (max-height: 479px)",
     );
@@ -55,34 +58,53 @@ export function Hero() {
       }
       render();
     };
-    const render = () => {
+    const render = (now = 0) => {
       raf = 0;
       if (!active) return;
       const { width: w, height: h, top } = frame.getBoundingClientRect();
       const distance = root.offsetHeight - h;
-      const p = Math.min(
+      const target = Math.min(
         1,
         Math.max(0, -root.getBoundingClientRect().top / distance),
       );
+      // Smooth small wheel steps without delaying jumps, restoration or the skip link.
+      const delta = target - progress;
+      if (
+        now &&
+        !preview &&
+        target > 0 &&
+        target < 1 &&
+        Math.abs(delta) > 0.0002 &&
+        Math.abs(delta) < 0.22
+      ) {
+        const elapsed = lastFrame ? Math.min(now - lastFrame, 32) : 16;
+        progress += delta * (1 - Math.exp(-elapsed / 58));
+        lastFrame = now;
+        schedule();
+      } else {
+        progress = target;
+        lastFrame = 0;
+      }
+      const p = progress;
+      const box = image.getBoundingClientRect();
       const style = frame.style;
       if (p > 0) frame.classList.remove("entering");
       const dx = drift * (1 - ramp(p, 0, 0.24));
       style.setProperty("--drift", dx + "px");
-      const approach = ramp(p, 0, 0.48);
+      const approach = 0.36 * ramp(p, 0, 0.2) + 0.64 * ramp(p, 0.12, 0.54);
+      const unfold = ramp(p, 0.13, 0.36);
+      const isolate = ramp(p, 0.33, 0.56);
+      const flight = ramp(p, 0.51, 0.75);
       const base = Math.max(w, (h * 16) / 9);
       // Position of the original emblem and its lower opening in the 1680×945 plate.
       const initial = Math.min((base * 608) / 946 / 1.25, w * 1.32);
-      const travel = ramp(p, 0.14, 0.52);
+      const travel = ramp(p, 0.32, 0.61);
       const initialY = h / 2 + (base * 29.5) / 1680 + (initial * 114) / 1344;
       const center = initialY + (h / 2 - initialY) * travel;
       const endScale = Math.max(w / 36, h / 60);
-      const scale =
-        (initial / 1344) *
-        (1 + 1.05 * approach) *
-        Math.pow(
-          Math.max(1, endScale / ((initial / 1344) * 2.05)),
-          ramp(p, 0.29, 0.64),
-        );
+      const nearScale =
+        (initial / 1344) * (1 + 0.24 * approach + 1.12 * isolate);
+      const scale = nearScale * Math.pow(endScale / nearScale, flight);
       hole.setAttribute(
         "transform",
         `translate(${w / 2 + dx} ${center}) scale(${scale})`,
@@ -94,34 +116,33 @@ export function Hero() {
       style.setProperty("--center", center + "px");
       style.setProperty("--spread", String(approach));
       // The wing tips rise first, then ease back as the camera passes the mark.
-      const lift = ramp(p, 0, 0.21) - 0.42 * ramp(p, 0.21, 0.46);
+      const lift = ramp(p, 0.13, 0.31) - 0.42 * ramp(p, 0.31, 0.48);
       style.setProperty("--lift", String(lift));
-      style.setProperty("--unfold", String(ramp(p, 0.04, 0.36)));
+      style.setProperty("--unfold", String(unfold));
+      style.setProperty("--light", String(unfold * (1 - isolate)));
+      style.setProperty("--scene", String(0.7 * (1 - isolate)));
       style.setProperty(
         "--brightness",
-        String(0.7 - 0.65 * ramp(p, 0.08, 0.56)),
+        String((0.7 + 0.23 * isolate) * (1 - ramp(p, 0.49, 0.68))),
       );
-      style.setProperty("--arrow", String(1 - ramp(p, 0, 0.2)));
-      style.setProperty("--window", String(ramp(p, 0.22, 0.46)));
-      style.setProperty("--text", String(ramp(p, 0.93, 1)));
+      style.setProperty("--arrow", String(1 - ramp(p, 0, 0.1)));
+      style.setProperty("--window", String(ramp(p, 0.48, 0.65)));
+      style.setProperty("--play", String(ramp(p, 0.89, 0.96)));
+      style.setProperty("--text", String(ramp(p, 0.91, 0.99)));
+      style.setProperty("--more", String(ramp(p, 0.94, 1)));
 
       // Measure the untransformed link. The same image fills the stage, then
       // settles back into this rectangle without swapping sources.
-      const box = image.getBoundingClientRect();
       const cover = Math.max(w / box.width, h / box.height);
       // Overlap both eases so the poster keeps moving through fullscreen.
-      const focus = 1 - ramp(p, 0.48, 0.71);
-      const settle = ramp(p, 0.59, 0.96);
+      const focus = 1 - ramp(p, 0.61, 0.81);
+      const settle = ramp(p, 0.74, 0.92);
       // The singer is 76% across the photo. Start with their position at
       // the aperture and interpolate to a crop that covers the whole stage.
-      const closeup = Math.max(cover, w / (0.48 * box.width));
+      const closeup = Math.max(cover * 1.14, w / (0.48 * box.width));
       const zoom = cover + (closeup - cover) * focus;
       const overflow = Math.max(0, box.width * cover - w);
-      const portrait = ramp(overflow / w, 0.13, 0.5);
-      const widePan = Math.min(
-        0.26 * box.width * cover,
-        overflow * (0.8 * portrait - 0.3),
-      );
+      const widePan = Math.min(0.26 * box.width * cover, overflow / 2);
       const pan = widePan + (0.26 * box.width * closeup - widePan) * focus;
       // Top alignment keeps the singer below the menu on ultrawide screens.
       const offsetY =
@@ -132,12 +153,12 @@ export function Hero() {
         "--poster",
         `translate(${x}px,${y}px) scale(${1 + (zoom - 1) * (1 - settle)})`,
       );
-      frame.classList.toggle("through", p >= 0.64);
-      setShowBackground(p < 0.64);
+      frame.classList.toggle("through", p >= 0.75);
+      setShowBackground(p < 0.75);
       post.inert = p < 0.96;
 
-      skip.inert = p >= 0.2;
-      if (p >= 0.2 && skip === document.activeElement) skip.blur();
+      skip.inert = p >= 0.1;
+      if (skip.inert && skip === document.activeElement) skip.blur();
     };
     function onPointer(e: PointerEvent) {
       if (
@@ -163,15 +184,10 @@ export function Hero() {
       async () => {
         if (disposed) return;
         setup();
-        if (
-          active &&
-          window.scrollY === 0 &&
-          !query.has("screenshot") &&
-          !query.has("p")
-        ) {
+        if (active && window.scrollY === 0 && !preview) {
           frame.classList.add("entering");
         }
-        if (query.has("screenshot") || query.has("p")) {
+        if (preview) {
           await document.fonts.ready;
           if (disposed) return;
           const p = Math.min(1, Math.max(0, Number(query.get("p")) || 0));

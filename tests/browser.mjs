@@ -54,7 +54,24 @@ try {
     await p.evaluate(() => window.scrollTo(0, 0));
     await p.waitForFunction(() => window.scrollY === 0);
     assert.equal(await p.locator(".stage.entering").count(), 0);
-    for (const n of [0, 0.2, 0.45, 0.65, 0.85, 1]) {
+    const scrollHero = (fraction) =>
+      p.locator(".track").evaluate((track, progress) => {
+        const distance = track.offsetHeight - track.querySelector(".stage").offsetHeight;
+        window.scrollTo(0, distance * progress);
+      }, fraction);
+    await scrollHero(1);
+    await p.waitForSelector(".through .release:not([inert])");
+    await scrollHero(0.55);
+    await p.waitForSelector(".stage:not(.through) .release[inert]");
+    await p.locator(".mark").waitFor();
+    await scrollHero(0);
+    await p.locator(".skip:not([inert])").click();
+    await p.waitForSelector(".through .release:focus");
+    await p.emulateMedia({ reducedMotion: "reduce" });
+    await p.waitForSelector(".track:not(.moving) .static");
+    assert.equal(await p.locator(".release").evaluate((el) => el.inert), false);
+    await p.emulateMedia({ reducedMotion: "no-preference" });
+    for (const n of [0, 0.15, 0.31, 0.45, 0.55, 0.62, 0.68, 0.75, 0.83, 0.94, 1]) {
       await p.goto("https://cms.test" + base + "/?screenshot=1&p=" + n);
       await p.waitForSelector("#screenshot-ready");
       assert(

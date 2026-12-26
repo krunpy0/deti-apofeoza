@@ -52,7 +52,11 @@
   outline: none;
 }
 .feature {
-  width: min(1200px, 100vw, (var(--hero-height) - var(--header) - 112px) * 16/9);
+  width: min(
+    1200px,
+    100vw,
+    (var(--hero-height) - var(--header) - 112px) * 16/9
+  );
   min-width: min(100vw, 450px);
 }
 .feature > .video {
@@ -115,7 +119,7 @@
     }
   }
   .moving {
-    height: 220svh;
+    height: 310svh;
   }
   .moving .stage {
     position: sticky;
@@ -142,6 +146,20 @@
     aspect-ratio: 16 / 9;
     transform: translate(-50%, -50%);
     background: #2a0000;
+    opacity: var(--scene);
+  }
+  .layers::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    background: radial-gradient(
+      ellipse at 50% 35%,
+      transparent 48%,
+      #0009 85%
+    );
+    opacity: var(--light);
+    pointer-events: none;
   }
   .hero-background {
     transform: scale(calc(1 + var(--spread) * 0.055));
@@ -194,16 +212,25 @@
     opacity: var(--window);
     pointer-events: none;
   }
-  .moving .feature img {
+  .moving .feature img,
+  .moving .feature iframe {
     transform: var(--poster);
   }
-  .moving .intro,
   .moving .feature .play {
+    opacity: var(--play);
+    scale: calc(0.8 + var(--play) * 0.2);
+  }
+  .moving .intro p {
     opacity: var(--text);
+    translate: 0 calc((1 - var(--text)) * 16px);
+  }
+  .moving .intro a {
+    opacity: var(--more);
+    translate: 0 calc((1 - var(--more)) * 12px);
   }
 }
 @media (prefers-reduced-motion: no-preference) and (min-height: 480px) and (max-width: 767px) {
   .moving {
-    height: calc(var(--hero-height) + 70svh);
+    height: calc(var(--hero-height) + 145svh);
   }
 }
