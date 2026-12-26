@@ -450,6 +450,23 @@
       "year": 2023,
       "date": "2023-04-09",
       "description": "Группа исполнила «Стены» и «Зиму»."
+    },
+    {
+      "id": "ae7dfa8c-26a7-4099-afc5-c47fef7ccf82",
+      "title": "Трамонтана",
+      "images": [
+        {
+          "id": "84fd0ed3-7078-42e4-aefa-730a534a6cef",
+          "src": "/posters/0037195abed5656cafb550085e36aa6d7b9bb9915da586eb850ada4388f2d3b8.webp",
+          "width": 1060,
+          "height": 1280,
+          "alt": ""
+        }
+      ],
+      "year": 2025,
+      "date": "2025-03-21",
+      "city": "Миасс",
+      "venue": "Трамонтана"
     }
   ]
 }
