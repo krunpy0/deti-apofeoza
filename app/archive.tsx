@@ -75,7 +75,9 @@ export function ArchiveCard({
         ref={dialog}
         className="archive-view"
         aria-label={e.title}
-        onClose={() => setOpen(false)}
+        onClose={(event) => {
+          if (event.target === event.currentTarget) setOpen(false);
+        }}
       >
         <button
           className="close"

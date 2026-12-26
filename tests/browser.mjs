@@ -43,6 +43,21 @@ try {
   });
   for (const width of [1440, 390]) {
     await p.setViewportSize({ width, height: 850 });
+    await p.goto("https://cms.test" + base + "/concerts/");
+    await p.locator(".archive-card:has(img)").first().click();
+    const photo = p.locator(".archive-body .gallery button").first();
+    await photo.click();
+    const viewer = p.locator(".archive-view dialog");
+    await viewer.waitFor();
+    await p.keyboard.press("Escape");
+    await viewer.waitFor({ state: "hidden" });
+    await photo.click();
+    await viewer.waitFor();
+    await viewer.locator(".close").click();
+    await viewer.waitFor({ state: "hidden" });
+    await p.keyboard.press("Escape");
+    await p.locator(".archive-view[open]").waitFor({ state: "detached" });
+
     await p.goto("https://cms.test" + base + "/");
     await p.waitForSelector(".stage.entering");
     assert.equal(
