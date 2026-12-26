@@ -62,7 +62,7 @@ export const image = z.strictObject({
     ),
   width: dimension,
   height: dimension,
-  alt: line,
+  alt: z.string().trim().max(120).regex(/^[^\r\n]*$/),
 });
 const item = { id, image, caption: line };
 export const video = z.strictObject({

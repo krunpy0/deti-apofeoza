@@ -257,7 +257,10 @@ export default function Admin() {
             }}
           >
             <h1>Редактор сайта</h1>
-            <small>{repository} · main</small>
+            <p>
+              Войдите, чтобы изменить текст, обновить афишу или добавить
+              фотографии.
+            </p>
             <label>
               Токен GitHub
               <input
@@ -268,8 +271,9 @@ export default function Admin() {
               />
             </label>
             <small>
-              Токен сохранится до выхода или закрытия вкладки. Нужны права
-              Contents на чтение и запись, Actions на чтение.
+              Репозиторий {repository}. Токен сохранится до выхода или закрытия
+              вкладки. Нужны права Contents на чтение и запись, Actions на
+              чтение.
             </small>
             <button className="save" disabled={busy}>
               {busy ? "Подключение…" : "Войти"}
@@ -291,31 +295,33 @@ export default function Admin() {
       <div className="mast">
         <div className="wrap bar">
           <Brand />
-          {["Страницы", "Афиша", "Медиа"].map((t) => (
-            <button
-              key={t}
-              aria-pressed={tab === t}
-              disabled={busy}
-              onClick={() => {
-                if (
-                  t !== tab &&
-                  (!editing ||
-                    confirm("Сбросить несохранённые изменения в форме?"))
-                ) {
-                  setEditing(false);
-                  select(t);
-                  history.replaceState(
-                    null,
-                    "",
-                    asset(t === "Медиа" ? "/admin/media/" : "/admin/"),
-                  );
-                }
-              }}
-            >
-              {t}
-            </button>
-          ))}
-          <small>{repository}</small>
+          <span className="editor-name">Редактор сайта</span>
+          <nav aria-label="Разделы редактора">
+            {["Страницы", "Афиша", "Медиа"].map((t) => (
+              <button
+                key={t}
+                aria-pressed={tab === t}
+                disabled={busy}
+                onClick={() => {
+                  if (
+                    t !== tab &&
+                    (!editing ||
+                      confirm("Сбросить несохранённые изменения в форме?"))
+                  ) {
+                    setEditing(false);
+                    select(t);
+                    history.replaceState(
+                      null,
+                      "",
+                      asset(t === "Медиа" ? "/admin/media/" : "/admin/"),
+                    );
+                  }
+                }}
+              >
+                {t}
+              </button>
+            ))}
+          </nav>
           <button
             disabled={busy}
             onClick={() => {
@@ -327,6 +333,11 @@ export default function Admin() {
                 connect(undefined);
                 set(undefined);
                 reset();
+                go("/");
+                mode(true);
+                narrow(false);
+                select("Страницы");
+                history.replaceState(null, "", asset("/admin/"));
                 track("");
                 show("");
                 report("");
@@ -338,6 +349,59 @@ export default function Admin() {
         </div>
       </div>
       <div className={tab === "Страницы" ? "desk pages" : "wrap desk"}>
+        <div className="workspace-heading">
+          <div>
+            <h1>
+              {tab === "Страницы"
+                ? "Тексты сайта"
+                : tab === "Афиша"
+                  ? "Афиша концертов"
+                  : "Видео и фотографии"}
+            </h1>
+            <p>
+              {tab === "Страницы"
+                ? edit
+                  ? "Нажмите на текст прямо на странице и начните печатать. Esc отменяет текущую правку."
+                  : "Так посетители увидят страницу после публикации."
+                : tab === "Афиша"
+                  ? "Выберите концерт или добавьте выступление в афишу."
+                  : "Добавляйте материалы и меняйте порядок их показа на сайте."}
+            </p>
+          </div>
+          <div className="publish-panel">
+            <small role="status">
+              {editing
+                ? "Сохраните правки в форме"
+                : !pagesValid
+                  ? "Проверьте поля на страницах"
+                  : hasDrafts
+                    ? "Есть неопубликованные изменения"
+                    : "Нет новых изменений"}
+            </small>
+            {hasDrafts && (
+              <button
+                disabled={busy || editing}
+                onClick={() => {
+                  if (
+                    confirm(
+                      "Отменить неопубликованные изменения во всех разделах?",
+                    )
+                  )
+                    reset();
+                }}
+              >
+                Отменить всё
+              </button>
+            )}
+            <button
+              className="save"
+              disabled={busy || editing || !canPublish}
+              onClick={publishAll}
+            >
+              {busy ? "Публикация…" : "Опубликовать"}
+            </button>
+          </div>
+        </div>
         <div role="status">
           {status} {message}{" "}
           {message && (
@@ -363,54 +427,48 @@ export default function Admin() {
             <fieldset key={snap.sha + tab} disabled={busy}>
               {tab === "Страницы" && (
                 <>
-                  <div className="bar">
-                    <select
-                      aria-label="Страница"
-                      value={page}
-                      onChange={(e) => {
-                        go(e.target.value);
-                      }}
-                    >
-                      {routes.map((p, i) => (
-                        <option key={p} value={p}>
-                          {["Главная", "Концерты", "Медиа", "Контакты"][i]}
-                        </option>
-                      ))}
-                    </select>
-                    <button
-                      aria-pressed={mobile}
-                      onClick={() => narrow(!mobile)}
-                    >
-                      Телефон
-                    </button>
-                    <button
-                      aria-pressed={!edit}
-                      onClick={() => {
-                        mode(!edit);
-                      }}
-                    >
-                      Просмотр
-                    </button>
-                    <button disabled={!hasDrafts} onClick={reset}>
-                      Отменить всё
-                    </button>
-                    <button
-                      className="save"
-                      disabled={!canPublish}
-                      onClick={publishAll}
-                    >
-                      Опубликовать
-                    </button>
+                  <div className="editor-tools">
+                    <label>
+                      Страница
+                      <select
+                        aria-label="Страница"
+                        value={page}
+                        onChange={(e) => {
+                          go(e.target.value);
+                        }}
+                      >
+                        {routes.map((p, i) => (
+                          <option key={p} value={p}>
+                            {["Главная", "Концерты", "Медиа", "Контакты"][i]}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                    <label>
+                      Режим
+                      <select
+                        aria-label="Режим"
+                        value={edit ? "edit" : "view"}
+                        onChange={(e) => mode(e.target.value === "edit")}
+                      >
+                        <option value="edit">Редактирование</option>
+                        <option value="view">Просмотр</option>
+                      </select>
+                    </label>
+                    <label>
+                      Экран
+                      <select
+                        aria-label="Экран"
+                        value={mobile ? "phone" : "full"}
+                        onChange={(e) => narrow(e.target.value === "phone")}
+                      >
+                        <option value="full">Во всю ширину</option>
+                        <option value="phone">Телефон</option>
+                      </select>
+                    </label>
                   </div>
-                  {edit && (
-                    <small>
-                      {pagesValid
-                        ? "Выберите страницу в меню. Чтобы изменить название, нажмите на текущий пункт. Esc отменяет правку."
-                        : "Проверьте пустые поля, длину текста и переносы строк."}
-                    </small>
-                  )}
                   {edit && page === "/contacts/" && (
-                    <details className="contact-settings" open>
+                    <details className="contact-settings">
                       <summary>Контактные данные и соцсети</summary>
                       <small>
                         Пустые поля скрыты. Ссылки на соцсети меняются на всём
@@ -460,10 +518,6 @@ export default function Admin() {
                   videos={(mediaDraft ?? snap.data.media).videos}
                   draft={eventsDraft ?? snap.data.events}
                   onDraft={setEventsDraft}
-                  changed={hasDrafts}
-                  canPublish={canPublish}
-                  onPublish={publishAll}
-                  onReset={reset}
                   dirty={setEditing}
                 />
               )}
@@ -471,10 +525,6 @@ export default function Admin() {
                 <Media
                   draft={mediaDraft ?? snap.data.media}
                   onDraft={setMediaDraft}
-                  changed={hasDrafts}
-                  canPublish={canPublish}
-                  onPublish={publishAll}
-                  onReset={reset}
                   dirty={setEditing}
                 />
               )}

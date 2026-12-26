@@ -69,6 +69,14 @@ try {
     assert.equal(await p.locator("iframe").evaluate(el => el.clientWidth), await p.evaluate(() => document.documentElement.clientWidth));
     const frame = p.frameLocator("iframe").first();
     await frame.locator("body.editing").waitFor();
+    assert.equal(await p.getByLabel("Страница", { exact: true }).inputValue(), "/");
+    await p.getByLabel("Режим", { exact: true }).selectOption("view");
+    await frame.locator("body.editing").waitFor({ state: "hidden" });
+    await p.getByLabel("Экран", { exact: true }).selectOption("phone");
+    assert.equal(await p.locator("iframe").evaluate(el => el.clientWidth), 390);
+    await p.getByLabel("Экран", { exact: true }).selectOption("full");
+    await p.getByLabel("Режим", { exact: true }).selectOption("edit");
+    await frame.locator("body.editing").waitFor();
     await frame.locator(".track").evaluate((track) => {
       if (track.classList.contains("moving"))
         window.scrollTo(0, track.offsetHeight - track.querySelector(".stage").offsetHeight);
@@ -90,7 +98,7 @@ try {
     await frame.locator('nav [data-field="nav.contacts"]').click();
     await frame.locator('[data-field="contacts.body"]').waitFor();
     assert.equal(await p.getByLabel("Страница", { exact: true }).inputValue(), "/contacts/");
-    await openMenu();
+    await p.getByText("Контактные данные и соцсети").click();
     await p.getByLabel("Почта", { exact: true }).fill("booking@example.com");
     await frame.locator('a[href="mailto:booking@example.com"]').waitFor();
     await p.getByRole("textbox", { name: "Телефон" }).fill("+7 (900) 123-45-67");
@@ -100,6 +108,8 @@ try {
     await p.locator(".contact-settings input[aria-invalid=true]").fill("https://t.me/example");
     await frame.locator('.direct a[href="https://t.me/example"]').waitFor();
     assert(await frame.locator("body").evaluate(el => el.scrollWidth <= el.clientWidth));
+    await p.getByText("Контактные данные и соцсети").click();
+    await openMenu();
     const active = frame.locator('nav [aria-current] [data-field="nav.contacts"]');
     await active.fill("Связь");
     await frame.locator('nav [data-field="nav.home"]').click();
@@ -107,6 +117,7 @@ try {
     await openMenu();
     await frame.getByText("Связь", { exact: true }).first().click();
     await frame.locator('[data-field="contacts.body"]').waitFor();
+    p.once("dialog", dialog => dialog.accept());
     await p.getByText("Отменить всё", { exact: true }).click();
     const text = frame.locator('[data-field="contacts.body"]');
     await frame.locator("body.editing").waitFor();
@@ -138,7 +149,7 @@ try {
       ),
     );
     await p.getByRole("button", { name: "Фотографии", exact: true }).click();
-    await p.getByRole("button", { name: "Изменить", exact: true }).click();
+    await p.locator(".bar").filter({ hasText: data.media.photos[0].caption }).getByRole("button", { name: "Изменить", exact: true }).click();
     await p.locator("input[type=file]").setInputFiles("public/images/max.jpg");
     await p.locator('.gallery img[src^="data:"]').waitFor();
     await p.locator(".gallery button").click();

@@ -124,7 +124,7 @@ export function Actions({
         </button>
       )}
       <button className="save" disabled={!valid} onClick={submit}>
-        Сохранить
+        Сохранить в черновик
       </button>
     </div>
   );

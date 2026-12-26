@@ -40,7 +40,7 @@ export function Gallery({ photos }: { photos: readonly Photo[] }) {
         {photos.map((photo, i) => (
           <button
             key={photo.src}
-            aria-label={`Увеличить: ${photo.alt}`}
+            aria-label={photo.alt ? `Увеличить: ${photo.alt}` : "Увеличить фото"}
             onClick={() => show(i)}
           >
             <Image
@@ -85,8 +85,12 @@ export function Gallery({ photos }: { photos: readonly Photo[] }) {
             </button>
           )}
           <p>
-            {current.caption || current.alt}
-            <br />
+            {(current.caption || current.alt) && (
+              <>
+                {current.caption || current.alt}
+                <br />
+              </>
+            )}
             {selected + 1} / {photos.length}
           </p>
           {photos.length > 1 && (

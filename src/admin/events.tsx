@@ -1,27 +1,19 @@
 import Image from "next/image";
 import { ArchiveCard } from "../../app/archive";
 import { useState } from "react";
-import { asset, event, past, type Content, type Show } from "../content/model";
+import { asset, event, image, past, type Content, type Show } from "../content/model";
 import { Poster } from "../../app/event";
 import { Field, Upload, encode, Actions } from "./forms";
 type Props = {
   videos: Content["media"]["videos"];
   draft: Content["events"];
   onDraft: (next: Content["events"]) => void;
-  changed: boolean;
-  canPublish: boolean;
-  onPublish: () => void;
-  onReset: () => void;
   dirty: (v: boolean) => void;
 };
 export function Events({
   videos,
   draft,
   onDraft,
-  changed,
-  canPublish,
-  onPublish,
-  onReset,
   dirty,
 }: Props) {
   const [archive, toggle] = useState(false);
@@ -42,9 +34,6 @@ export function Events({
             </button>
           ))}
           <div className="actions">
-            <button disabled={!changed} onClick={onReset}>
-              Отменить всё
-            </button>
             <button
               className="secondary"
               onClick={() =>
@@ -74,9 +63,6 @@ export function Events({
             >
               {archive ? "Добавить выступление" : "Добавить концерт"}
             </button>
-            <button className="save" disabled={!canPublish} onClick={onPublish}>
-              Опубликовать
-            </button>
           </div>
         </div>
         {!all.some((x) => past(x, now) === archive) && (
@@ -101,10 +87,11 @@ export function Events({
   const value = { ...e, images: e.images.map(encode) };
   const valid =
     event.safeParse({ ...value, images: [] }).success &&
-    e.images.every((i) => i.alt.trim() && i.alt.length <= 120);
+    e.images.every((i) => image.shape.alt.safeParse(i.alt).success);
   return (
     <div className="work">
       <section>
+        <h2 className="form-heading">{exists ? "Редактирование" : "Новая запись"}</h2>
         <Field
           label="Название"
           value={e.title}
@@ -216,7 +203,7 @@ export function Events({
                 {j === 0 ? "Обложка концерта в архиве" : "Фото " + (j + 1)}
               </strong>
               <Field
-                label="Что изображено на фото? (обязательно, до 120 символов)"
+                label="Что изображено на фото? (необязательно, до 120 символов)"
                 value={i.alt}
                 on={(alt) =>
                   update({
@@ -256,7 +243,7 @@ export function Events({
           )}
         </section>
         {!valid && (
-          <p>Заполните поля, проверьте даты со смещением и описания фото.</p>
+          <p>Заполните поля, проверьте даты со смещением и длину описаний фото.</p>
         )}
         <Actions
           valid={valid}

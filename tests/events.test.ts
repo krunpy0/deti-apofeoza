@@ -54,3 +54,30 @@ test("archive accepts a year or a matching date and a media video", async () => 
     change(c, "PUT", path, { value: { ...dated, year: 2024 } }),
   );
 });
+
+test("event image alt is optional", async () => {
+  const c = files.read();
+  const base = c.events.events.find((e) => e.images.length > 0)!;
+  const img = base.images[0];
+  const { data } = await change(c, "PUT", "events/" + base.id, {
+    value: { ...base, images: [{ ...img, alt: "   " }, ...base.images.slice(1)] },
+  });
+  const updated = data.events.events.find((e) => e.id === base.id)!;
+  assert.equal(updated.images[0].alt, "");
+  await assert.rejects(
+    change(c, "PUT", "events/" + base.id, {
+      value: {
+        ...base,
+        images: [{ ...img, alt: "а".repeat(121) }, ...base.images.slice(1)],
+      },
+    }),
+  );
+  await assert.rejects(
+    change(c, "PUT", "events/" + base.id, {
+      value: {
+        ...base,
+        images: [{ ...img, alt: "строка 1\nстрока 2" }, ...base.images.slice(1)],
+      },
+    }),
+  );
+});

@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { asset, video, type Content } from "../content/model";
+import { asset, image as imageSchema, video, type Content } from "../content/model";
 import { youtube } from "../content/youtube";
 import { Actions, Field, Upload } from "./forms";
 import { Cover } from "../../app/cover";
@@ -8,10 +8,6 @@ type Clip = Content["media"]["videos"][number];
 type Props = {
   draft: Content["media"];
   onDraft: (next: Content["media"]) => void;
-  changed: boolean;
-  canPublish: boolean;
-  onPublish: () => void;
-  onReset: () => void;
   dirty: (v: boolean) => void;
 };
 function extract(s: string) {
@@ -21,15 +17,7 @@ function extract(s: string) {
     return "";
   }
 }
-export function Media({
-  draft,
-  onDraft,
-  changed,
-  canPublish,
-  onPublish,
-  onReset,
-  dirty,
-}: Props) {
+export function Media({ draft, onDraft, dirty }: Props) {
   const [photos, switchTab] = useState(false);
   const [item, set] = useState<Clip>();
   const key = photos ? "photos" : "videos";
@@ -53,9 +41,6 @@ export function Media({
             </button>
           ))}
           <div className="actions">
-            <button disabled={!changed} onClick={onReset}>
-              Отменить всё
-            </button>
             <button
               className="secondary"
               onClick={() =>
@@ -76,15 +61,11 @@ export function Media({
             >
               Добавить {photos ? "фото" : "видео"}
             </button>
-            <button
-              className="save"
-              disabled={!canPublish}
-              onClick={onPublish}
-            >
-              Опубликовать
-            </button>
           </div>
         </div>
+        {!list.length && (
+          <p>{photos ? "Фотографий пока нет." : "Видео пока нет."}</p>
+        )}
         {list.map((x, i) => (
           <div key={x.id} className="bar">
             <span>{x.caption}</span>
@@ -135,11 +116,13 @@ export function Media({
       : video
           .omit({ image: true })
           .safeParse({ id, caption, title, youtube: clip.youtube }).success) &&
-    image.alt.trim().length > 0 &&
-    image.alt.length <= 120;
+    imageSchema.shape.alt.safeParse(image.alt).success;
   return (
     <div className="work">
       <section>
+        <h2 className="form-heading">
+          {exists ? "Редактирование" : "Новая запись"}
+        </h2>
         {!photos && (
           <>
             <Field
@@ -165,7 +148,7 @@ export function Media({
         <Upload on={(next) => update({ image: { ...next, alt: image.alt } })} />
         {!photos && (
           <Field
-            label="Описание изображения"
+            label="Описание изображения (необязательно, до 120 символов)"
             value={image.alt}
             on={(alt) => update({ image: { ...image, alt } })}
           />
