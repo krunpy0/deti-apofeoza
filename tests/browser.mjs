@@ -43,6 +43,17 @@ try {
   });
   for (const width of [1440, 390]) {
     await p.setViewportSize({ width, height: 850 });
+    await p.goto("https://cms.test" + base + "/");
+    await p.waitForSelector(".stage.entering");
+    assert.equal(
+      await p.locator(".mark").evaluate((el) => getComputedStyle(el).animationName),
+      "hero-light",
+    );
+    await p.evaluate(() => window.scrollTo(0, 80));
+    await p.waitForSelector(".moving .stage:not(.entering)");
+    await p.evaluate(() => window.scrollTo(0, 0));
+    await p.waitForFunction(() => window.scrollY === 0);
+    assert.equal(await p.locator(".stage.entering").count(), 0);
     for (const n of [0, 0.2, 0.45, 0.65, 0.85, 1]) {
       await p.goto("https://cms.test" + base + "/?screenshot=1&p=" + n);
       await p.waitForSelector("#screenshot-ready");

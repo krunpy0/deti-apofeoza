@@ -46,6 +46,7 @@ export function Hero() {
         assets.every((img) => img.complete && img.naturalWidth > 0);
       root.classList.toggle("moving", active);
       if (!active) {
+        frame.classList.remove("entering");
         setShowBackground(false);
         post.inert = false;
         frame.classList.remove("through");
@@ -64,6 +65,7 @@ export function Hero() {
         Math.max(0, -root.getBoundingClientRect().top / distance),
       );
       const style = frame.style;
+      if (p > 0) frame.classList.remove("entering");
       const dx = drift * (1 - ramp(p, 0, 0.24));
       style.setProperty("--drift", dx + "px");
       const approach = ramp(p, 0, 0.48);
@@ -157,6 +159,14 @@ export function Hero() {
       async () => {
         if (disposed) return;
         setup();
+        if (
+          active &&
+          window.scrollY === 0 &&
+          !query.has("screenshot") &&
+          !query.has("p")
+        ) {
+          frame.classList.add("entering");
+        }
         if (query.has("screenshot") || query.has("p")) {
           await document.fonts.ready;
           if (disposed) return;
