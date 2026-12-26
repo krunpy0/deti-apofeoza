@@ -1,6 +1,6 @@
 import { readFileSync, existsSync } from "node:fs";
 import assert from "node:assert/strict";
-const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "/deti-apofeoza";
+const base = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
 for (const p of ["", "media", "concerts", "contacts", "admin", "admin/media"]) {
   const html = readFileSync("out/" + p + "/index.html", "utf8");
   for (const m of html.matchAll(
