@@ -1,15 +1,10 @@
 "use client";
+import { Archive, showDate } from "./archive";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Text, useContent } from "./content";
 import { Gallery } from "./gallery";
-import {
-  festival,
-  original,
-  past,
-  asset,
-  type Show,
-} from "../src/content/model";
+import { past, asset, type Show } from "../src/content/model";
 export function Pictures({ show }: { show: Show }) {
   return show.images.length ? (
     <Gallery photos={show.images.map((i) => ({ ...i, src: asset(i.src) }))} />
@@ -83,12 +78,9 @@ export function EventPoster({ full = false }) {
     };
   }, []);
   const sorted = [...data.events.events].sort(
-    (a, b) =>
-      ("start" in a ? Date.parse(a.start) : Date.UTC(a.year, 0)) -
-      ("start" in b ? Date.parse(b.start) : Date.UTC(b.year, 0)),
+    (a, b) => Date.parse(showDate(a)) - Date.parse(showDate(b)),
   );
   const upcoming = sorted.filter((e) => !past(e, new Date(time)));
-  const has = data.media.videos.some((v) => v.id === original);
   const H = full ? "h1" : "h2";
   return (
     <>
@@ -113,26 +105,10 @@ export function EventPoster({ full = false }) {
           <h2>
             <Text name="events.archive" />
           </h2>
-          {sorted
-            .filter((e) => past(e, new Date(time)))
-            .reverse()
-            .map((e) => (
-              <details
-                key={e.id}
-                id={"start" in e ? undefined : "event-" + e.id}
-                open={e.id === festival}
-              >
-                <summary>
-                  {"year" in e ? e.year : e.start.slice(0, 10)} · {e.title}
-                </summary>
-                {e.id === festival && (
-                  <Link href={has ? "/media#prosti" : "/media#videos"}>
-                    {has ? "Обложка «Прости» →" : "Все видео →"}
-                  </Link>
-                )}
-                <Poster show={e} full />
-              </details>
-            ))}
+          <Archive
+            shows={sorted.filter((e) => past(e, new Date(time))).reverse()}
+            videos={data.media.videos}
+          />{" "}
         </section>
       )}
     </>

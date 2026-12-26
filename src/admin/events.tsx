@@ -1,8 +1,10 @@
+import { ArchiveCard } from "../../app/archive";
 import { useState } from "react";
 import { event, past, type Content, type Show } from "../content/model";
 import { Poster } from "../../app/event";
 import { Field, Upload, encode, Actions } from "./forms";
 type Props = {
+  videos: Content["media"]["videos"];
   draft: Content["events"];
   onDraft: (next: Content["events"]) => void;
   changed: boolean;
@@ -12,6 +14,7 @@ type Props = {
   dirty: (v: boolean) => void;
 };
 export function Events({
+  videos,
   draft,
   onDraft,
   changed,
@@ -44,28 +47,33 @@ export function Events({
             <button
               className="secondary"
               onClick={() =>
-                set({
-                  id: crypto.randomUUID(),
-                  title: "",
-                  start: "",
-                  zone: "Asia/Yekaterinburg",
-                  city: "Миасс",
-                  venue: "",
-                  address: "",
-                  short: "",
-                  description: "",
-                  links: [],
-                  images: [],
-                })
+                set(
+                  archive
+                    ? {
+                        id: crypto.randomUUID(),
+                        title: "",
+                        year: now.getFullYear(),
+                        images: [],
+                      }
+                    : {
+                        id: crypto.randomUUID(),
+                        title: "",
+                        start: "",
+                        zone: "Asia/Yekaterinburg",
+                        city: "Миасс",
+                        venue: "",
+                        address: "",
+                        short: "",
+                        description: "",
+                        links: [],
+                        images: [],
+                      },
+                )
               }
             >
-              Добавить концерт
+              {archive ? "Добавить выступление" : "Добавить концерт"}
             </button>
-            <button
-              className="save"
-              disabled={!canPublish}
-              onClick={onPublish}
-            >
+            <button className="save" disabled={!canPublish} onClick={onPublish}>
               Опубликовать
             </button>
           </div>
@@ -102,12 +110,42 @@ export function Events({
           on={(title) => update({ ...e, title })}
         />
         {"year" in e ? (
-          <Field
-            label="Год"
-            type="number"
-            value={String(e.year)}
-            on={(y) => update({ ...e, year: Number(y) })}
-          />
+          <>
+            {" "}
+            <Field
+              label="Год"
+              type="number"
+              value={String(e.year)}
+              on={(y) => update({ ...e, year: Number(y), date: undefined })}
+            />
+            <Field
+              label="Точная дата · если известна"
+              type="date"
+              value={e.date ?? ""}
+              on={(date) =>
+                update({
+                  ...e,
+                  date: date || undefined,
+                  year: date ? Number(date.slice(0, 4)) : e.year,
+                })
+              }
+            />
+            {(
+              [
+                ["city", "Город"],
+                ["venue", "Площадка"],
+                ["description", "Описание"],
+              ] as const
+            ).map(([key, label]) => (
+              <Field
+                key={key}
+                label={label}
+                long={key === "description"}
+                value={e[key] ?? ""}
+                on={(v) => update({ ...e, [key]: v || undefined })}
+              />
+            ))}{" "}
+          </>
         ) : (
           <>
             {(
@@ -140,6 +178,26 @@ export function Events({
             />
           </>
         )}
+        <label>
+          Видео из «Медиа»
+          <select
+            value={e.videoId ?? ""}
+            onChange={(ev) =>
+              update({ ...e, videoId: ev.target.value || undefined })
+            }
+          >
+            <option value="">Без видео</option>
+            {videos.map((v) => (
+              <option key={v.id} value={v.id}>
+                {v.caption}
+              </option>
+            ))}
+          </select>
+        </label>
+        <p>
+          Первое фото — обложка архива. Если фотографий нет, используем обложку
+          видео.
+        </p>
         {e.images.map((i, j) => (
           <div key={i.id}>
             <Field
@@ -152,6 +210,18 @@ export function Events({
                 })
               }
             />
+            {j > 0 && (
+              <button
+                onClick={() =>
+                  update({
+                    ...e,
+                    images: [i, ...e.images.filter((x) => x !== i)],
+                  })
+                }
+              >
+                Сделать обложкой
+              </button>
+            )}
             <button
               onClick={() =>
                 update({ ...e, images: e.images.filter((x) => x !== i) })
@@ -199,14 +269,21 @@ export function Events({
       </section>
       <section>
         {"year" in e || (Number.isFinite(Date.parse(e.start)) && valid) ? (
-          (past(e, now) ? [true] : [false, true]).map((full) => (
-            <div key={String(full)}>
-              <h3>{full ? "Концерты" : "Главная"}</h3>
-              <div className="event band">
-                <Poster show={e} full={full} />
+          past(e, now) ? (
+            <>
+              <h3>Прошедшие выступления</h3>
+              <ArchiveCard show={e} videos={videos} />
+            </>
+          ) : (
+            [false, true].map((full) => (
+              <div key={String(full)}>
+                <h3>{full ? "Концерты" : "Главная"}</h3>
+                <div className="event band">
+                  <Poster show={e} full={full} />
+                </div>
               </div>
-            </div>
-          ))
+            ))
+          )
         ) : (
           <p>Здесь появится предпросмотр афиши.</p>
         )}

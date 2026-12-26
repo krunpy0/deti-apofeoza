@@ -553,8 +553,130 @@ figcaption {
     font-size: 16px;
   }
 }
-.editing [data-field][contenteditable]:is(:hover,:focus){outline:2px solid white;outline-offset:4px;cursor:text}
+.editing [data-field][contenteditable]:is(:hover, :focus) {
+  outline: 2px solid white;
+  outline-offset: 4px;
+  cursor: text;
+}
 .editing [data-field]:is(:empty, :has(> br:only-child))::before {
   content: "Введите текст";
   opacity: 0.6;
+}
+
+.archive-year {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  margin: 40px 0 20px;
+  font-size: 24px;
+}
+.archive-year::after {
+  content: "";
+  flex: 1;
+  border-top: var(--line);
+}
+.archive-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 24px;
+}
+.archive-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  text-align: left;
+  width: 100%;
+  aspect-ratio: 1.45;
+  min-height: 240px;
+  background: linear-gradient(125deg, #930910, #320001);
+  padding: clamp(18px, 3vw, 34px);
+  color: white;
+  gap: 6px;
+}
+.archive-card img,
+.archive-card::before {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  z-index: -2;
+  transition: transform 0.45s;
+}
+.archive-card::before {
+  content: "";
+  background: linear-gradient(transparent 25%, #000e);
+  z-index: -1;
+}
+.archive-card strong {
+  font-size: clamp(22px, 2.6vw, 36px);
+  text-transform: uppercase;
+  line-height: 1.1;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.archive-card span:first-of-type {
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+}
+.archive-card span:last-child {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+  border-radius: 50%;
+  background: #000a;
+  width: 42px;
+  line-height: 42px;
+  text-align: center;
+  font-size: 24px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .archive-card:is(:hover, :focus-visible) img {
+    transform: scale(1.05);
+  }
+}
+.archive-view[open] {
+  display: block;
+  overflow: auto;
+  padding: 0 0 60px;
+}
+.archive-view .close {
+  position: sticky;
+  top: 12px;
+  display: block;
+  margin-left: auto;
+  margin-right: 16px;
+  z-index: 2;
+  background: black;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+}
+.archive-body {
+  width: min(900px, 90%);
+  margin: 24px auto;
+  overflow-wrap: anywhere;
+}
+.archive-body > * {
+  margin-block: 16px;
+}
+.archive-body .gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr));
+  gap: 12px;
+}
+.archive-body .gallery img {
+  margin: auto;
+  max-height: 72dvh;
+}
+@media (max-width: 740px) {
+  .archive-grid {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
 }

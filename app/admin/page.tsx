@@ -411,6 +411,7 @@ export default function Admin() {
               )}
               {tab === "Афиша" && (
                 <Events
+                  videos={(mediaDraft ?? snap.data.media).videos}
                   draft={eventsDraft ?? snap.data.events}
                   onDraft={setEventsDraft}
                   changed={hasDrafts}

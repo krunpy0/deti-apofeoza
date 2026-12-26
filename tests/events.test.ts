@@ -33,3 +33,23 @@ test("create, update and delete concert with explicit end", async () => {
     }),
   );
 });
+
+test("archive accepts a year or a matching date and a media video", async () => {
+  const c = files.read();
+  const value = {
+    id: crypto.randomUUID(),
+    title: "Фестиваль",
+    year: 2025,
+    city: "Миасс",
+    videoId: c.media.videos[0].id,
+    images: [],
+  };
+  await change(c, "POST", "events", { value });
+  const path = "events/" + value.id;
+  const dated = { ...value, date: "2025-05-01", description: "Выступление" };
+  await change(c, "PUT", path, { value: dated });
+  assert.deepEqual(c.events.events.at(-1), dated);
+  await assert.rejects(
+    change(c, "PUT", path, { value: { ...dated, year: 2024 } }),
+  );
+});

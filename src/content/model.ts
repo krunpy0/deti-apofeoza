@@ -35,7 +35,6 @@ export const fields = {
   "nav.contacts": line,
 };
 export const original = "ae171ed0-5456-4cce-a781-414479688801";
-export const festival = "ae171ed0-5456-4cce-a781-414479688805";
 const version = { schemaVersion: z.literal(1) };
 const id = z.uuid();
 const dimension = z.int().positive().max(2000);
@@ -56,7 +55,12 @@ export const video = z.strictObject({
   title: line,
   youtube: z.string().regex(/^[\w-]{11}$/),
 });
-const common = { id, title: line, images: z.array(image).max(10) };
+const common = {
+  videoId: id.optional(),
+  id,
+  title: line,
+  images: z.array(image).max(10),
+};
 const date = z.iso
   .datetime({ offset: true, precision: -1 })
   .refine((v) => Number.isFinite(Date.parse(v)));
@@ -100,7 +104,16 @@ export const concert = z
   }, "Проверьте время, смещение и часовой пояс");
 export const event = z.union([
   concert,
-  z.strictObject({ ...common, year: z.int().min(1900).max(2100) }),
+  z
+    .strictObject({
+      ...common,
+      year: z.int().min(1900).max(2100),
+      date: z.iso.date().optional(),
+      city: line.optional(),
+      venue: line.optional(),
+      description: body.optional(),
+    })
+    .refine((e) => !e.date || Number(e.date.slice(0, 4)) === e.year),
 ]);
 export type Show = z.infer<typeof event>;
 export function past(e: Show, now: Date) {
