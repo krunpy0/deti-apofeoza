@@ -485,7 +485,8 @@ figcaption {
     text-align: left;
   }
   .event h1,
-  .event > .wrap > h2 {
+  .event > .wrap > h2,
+  .event > .wrap > p {
     text-align: center;
   }
   .bill {

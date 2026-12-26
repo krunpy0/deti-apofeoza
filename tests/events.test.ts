@@ -5,6 +5,7 @@ import { change } from "../src/admin/change";
 import { past } from "../src/content/model";
 test("create, update and delete concert with explicit end", async () => {
   const c = files.read();
+  const originalEvents = [...c.events.events];
   const value = {
     id: crypto.randomUUID(),
     title: "Вечер",
@@ -26,7 +27,7 @@ test("create, update and delete concert with explicit end", async () => {
   await change(c, "PUT", path, { value: { ...value, title: "Зима" } });
   assert.equal(c.events.events.at(-1)?.title, "Зима");
   await change(c, "DELETE", path, { value: null });
-  assert.equal(c.events.events.length, 2);
+  assert.deepEqual(c.events.events, originalEvents);
   await assert.rejects(
     change(c, "POST", "events", {
       value: { ...value, start: "2026-02-30T19:00+05:00" },
