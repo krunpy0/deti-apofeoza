@@ -1,9 +1,10 @@
 .track {
+  --hero-height: 100svh;
   background: #000;
 }
 .opening,
 .release {
-  height: 100svh;
+  height: var(--hero-height);
   position: relative;
   overflow: clip;
 }
@@ -51,7 +52,7 @@
   outline: none;
 }
 .feature {
-  width: min(1200px, 100vw, (100svh - var(--header) - 112px) * 16/9);
+  width: min(1200px, 100vw, (var(--hero-height) - var(--header) - 112px) * 16/9);
   min-width: min(100vw, 450px);
 }
 .feature > .video {
@@ -69,6 +70,9 @@
   width: min(100%, 100vw - 2 * var(--gutter));
 }
 @media (max-width: 767px) {
+  .track {
+    --hero-height: 100dvh;
+  }
   .intro {
     align-items: start;
     flex-direction: column;
@@ -84,7 +88,7 @@
   .moving .stage {
     position: sticky;
     top: 0;
-    height: 100svh;
+    height: var(--hero-height);
     overflow: clip;
   }
   .moving .static,
@@ -102,7 +106,7 @@
     /* The three alpha plates share the same 1680 × 945 coordinate system. */
     top: 50%;
     left: 50%;
-    width: max(100%, 100svh * 16 / 9);
+    width: max(100%, var(--hero-height) * 16 / 9);
     aspect-ratio: 16 / 9;
     transform: translate(-50%, -50%);
     background: #2a0000;
@@ -161,8 +165,8 @@
     opacity: var(--text);
   }
 }
-@media (min-height: 480px) and (max-width: 767px) {
+@media (prefers-reduced-motion: no-preference) and (min-height: 480px) and (max-width: 767px) {
   .moving {
-    height: 170svh;
+    height: calc(var(--hero-height) + 70svh);
   }
 }
