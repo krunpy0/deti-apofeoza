@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { vkEmbedUrl } from "./video-source";
 const line = z
   .string()
   .trim()
@@ -62,14 +63,31 @@ export const image = z.strictObject({
     ),
   width: dimension,
   height: dimension,
-  alt: z.string().trim().max(120).regex(/^[^\r\n]*$/),
+  alt: z
+    .string()
+    .trim()
+    .max(120)
+    .regex(/^[^\r\n]*$/),
 });
 const item = { id, image, caption: line };
-export const video = z.strictObject({
-  ...item,
-  title: line,
-  youtube: z.string().regex(/^[\w-]{11}$/),
-});
+const videoDetails = z.strictObject({ id, caption: line, title: line });
+export const video = z.union([
+  videoDetails.extend({ image, youtube: z.string().regex(/^[\w-]{11}$/) }),
+  videoDetails.extend({
+    image,
+    vk: z.string().transform((link, ctx) => {
+      const embed = vkEmbedUrl(link);
+      if (embed) return embed;
+      ctx.issues.push({
+        code: "custom",
+        input: link,
+        message: "Нужна ссылка на ролик VK Видео",
+      });
+      return z.NEVER;
+    }),
+  }),
+]);
+export { videoDetails };
 const common = {
   videoId: id.optional(),
   id,

@@ -1,10 +1,18 @@
 import { useState } from "react";
-import { asset, image as imageSchema, video, type Content } from "../content/model";
-import { youtube } from "../content/youtube";
+import {
+  asset,
+  image as imageSchema,
+  videoDetails,
+  type Content,
+} from "../content/model";
+import { videoLink, videoSource } from "../content/video-source";
 import { Actions, Field, Upload } from "./forms";
 import { Cover } from "../../app/cover";
 import { Gallery } from "../../app/gallery";
-type Clip = Content["media"]["videos"][number];
+type ClipDraft = Pick<
+  Content["media"]["videos"][number],
+  "id" | "image" | "caption" | "title"
+> & { url: string };
 type Props = {
   draft: Content["media"];
   onDraft: (next: Content["media"]) => void;
@@ -12,14 +20,14 @@ type Props = {
 };
 function extract(s: string) {
   try {
-    return youtube(s);
+    return videoSource(s);
   } catch {
-    return "";
+    return null;
   }
 }
 export function Media({ draft, onDraft, dirty }: Props) {
   const [photos, switchTab] = useState(false);
-  const [item, set] = useState<Clip>();
+  const [item, set] = useState<ClipDraft>();
   const key = photos ? "photos" : "videos";
   const list = draft[key];
   function move(i: number, d: number) {
@@ -48,7 +56,7 @@ export function Media({ draft, onDraft, dirty }: Props) {
                   id: crypto.randomUUID(),
                   caption: "",
                   title: "",
-                  youtube: "",
+                  url: "",
                   image: {
                     id: crypto.randomUUID(),
                     src: "",
@@ -90,8 +98,7 @@ export function Media({ draft, onDraft, dirty }: Props) {
                 set({
                   ...x,
                   title: "title" in x ? String(x.title) : "",
-                  youtube:
-                    "youtube" in x ? "https://youtu.be/" + x.youtube : "",
+                  url: "title" in x ? videoLink(x) : "",
                 })
               }
             >
@@ -103,19 +110,18 @@ export function Media({ draft, onDraft, dirty }: Props) {
     );
   const { id, caption, title } = item;
   const image = photos ? { ...item.image, alt: caption } : item.image;
-  const update = (patch: Partial<Clip>) => {
+  const update = (patch: Partial<ClipDraft>) => {
     set({ ...item, ...patch });
     dirty(true);
   };
   const exists = list.some((x) => x.id === id);
-  const clip = { ...item, youtube: extract(item.youtube) };
+  const source = extract(item.url);
+  const clip = source && { id, caption, title, image, ...source };
   const valid =
     !!image.src &&
     (photos
-      ? video.shape.caption.safeParse(caption).success
-      : video
-          .omit({ image: true })
-          .safeParse({ id, caption, title, youtube: clip.youtube }).success) &&
+      ? videoDetails.shape.caption.safeParse(caption).success
+      : !!clip && videoDetails.safeParse({ id, caption, title }).success) &&
     imageSchema.shape.alt.safeParse(image.alt).success;
   return (
     <div className="work">
@@ -126,12 +132,12 @@ export function Media({ draft, onDraft, dirty }: Props) {
         {!photos && (
           <>
             <Field
-              label="Ссылка YouTube"
-              value={item.youtube}
-              on={(youtube) => update({ youtube })}
+              label="Ссылка на видео"
+              value={item.url}
+              on={(url) => update({ url })}
             />
-            {item.youtube && !clip.youtube && (
-              <p>Вставьте ссылку youtube.com/watch?v=… или youtu.be/…</p>
+            {item.url && !source && (
+              <p>Вставьте ссылку на ролик VK Видео или YouTube.</p>
             )}
             <Field
               label="Название"
@@ -183,19 +189,12 @@ export function Media({ draft, onDraft, dirty }: Props) {
                   ? draft.photos.map((x) => (x.id === id ? nextPhoto : x))
                   : [...draft.photos, nextPhoto],
               });
-            } else {
-              const nextVideo = {
-                id,
-                caption,
-                title,
-                youtube: clip.youtube,
-                image,
-              };
+            } else if (clip) {
               onDraft({
                 ...draft,
                 videos: exists
-                  ? draft.videos.map((x) => (x.id === id ? nextVideo : x))
-                  : [...draft.videos, nextVideo],
+                  ? draft.videos.map((x) => (x.id === id ? clip : x))
+                  : [...draft.videos, clip],
               });
             }
             dirty(false);
@@ -209,15 +208,15 @@ export function Media({ draft, onDraft, dirty }: Props) {
         ) : photos ? (
           <Gallery photos={[{ ...image, src: asset(image.src), caption }]} />
         ) : (
-          clip.youtube && (
+          clip && (
             <>
               <h3>Главная</h3>
               <div className="feature">
-                <Cover key={clip.youtube} video={clip} />
+                <Cover key={item.url} video={clip} />
               </div>
               <h3>Медиа</h3>
               <figure>
-                <Cover key={clip.youtube} video={clip} />
+                <Cover key={item.url} video={clip} />
                 <figcaption>{caption}</figcaption>
               </figure>
             </>

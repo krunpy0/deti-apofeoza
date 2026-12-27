@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { schema, images, fields, type Content } from "../content/model";
-import { youtube } from "../content/youtube";
+import { videoSource } from "../content/video-source";
 export function check(valid: unknown, status = 400): asserts valid {
   if (!valid) throw new Response(null, { status });
 }
@@ -222,11 +222,12 @@ export async function change(
         check(
           section === "media" &&
             typeof value.url === "string" &&
-            !("youtube" in value),
+            !("youtube" in value) &&
+            !("vk" in value),
         );
-        Object.assign(value, { youtube: youtube(value.url) });
+        Object.assign(value, videoSource(value.url));
         Reflect.deleteProperty(value, "url");
-      } else check(!("youtube" in value));
+      } else check(!("youtube" in value) && !("vk" in value));
       if (file) {
         const { hash, width, height } = await webp(file);
         const src =
@@ -255,7 +256,7 @@ export async function change(
         const target: unknown[] =
           section === "events"
             ? c.events.events
-            : "youtube" in value
+            : "youtube" in value || "vk" in value
               ? c.media.videos
               : c.media.photos;
         target.push(value);

@@ -99,7 +99,7 @@ export function ArchiveCard({
             {e.description && (
               <p style={{ whiteSpace: "pre-line" }}>{e.description}</p>
             )}
-            {video && <Cover key={video.youtube} video={video} />}
+            {video && <Cover key={video.id} video={video} />}
             {!!e.images.length && (
               <Gallery
                 photos={e.images.map((i) => ({ ...i, src: asset(i.src) }))}

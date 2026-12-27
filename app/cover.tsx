@@ -22,7 +22,11 @@ export function Cover({
     <div className="video">
       {playing ? (
         <iframe
-          src={`https://www.youtube.com/embed/${v.youtube}?autoplay=1&rel=0`}
+          src={
+            "vk" in v
+              ? v.vk + "&autoplay=1"
+              : `https://www.youtube.com/embed/${v.youtube}?autoplay=1&rel=0`
+          }
           title={v.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
@@ -33,7 +37,7 @@ export function Cover({
           type="button"
           className="video-trigger"
           onClick={() => setPlaying(true)}
-          aria-label={"Смотреть " + v.title + " на YouTube"}
+          aria-label={"Смотреть " + v.title}
         >
           <Image
             src={asset(v.image.src)}
