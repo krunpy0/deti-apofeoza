@@ -432,25 +432,7 @@ export default function Admin() {
           </div>
         </div>
         <div role="status">
-          {status && publication && (
-            <>
-              {status} ·{" "}
-              <a
-                href={
-                  "https://github.com/" +
-                  repository +
-                  "/commit/" +
-                  publication +
-                  "/checks"
-                }
-                target="_blank"
-                rel="noreferrer"
-              >
-                GitHub Actions ↗
-              </a>
-            </>
-          )}{" "}
-          {message}{" "}
+          {status} {message}{" "}
           {message && (
             <a href={asset("/admin/")} target="_blank" rel="noreferrer">
               Открыть редактор заново
