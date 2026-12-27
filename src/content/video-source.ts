@@ -46,6 +46,20 @@ export function videoSource(link: string) {
   return vk ? { vk } : { youtube: youtube(link) };
 }
 
+export function videoPoster(video: {
+  image?: { src: string; width: number; height: number; alt: string };
+  youtube?: string;
+}) {
+  if (video.image) return video.image;
+  if (!video.youtube) return undefined;
+  return {
+    src: "https://i.ytimg.com/vi/" + video.youtube + "/hqdefault.jpg",
+    width: 480,
+    height: 360,
+    alt: "",
+  };
+}
+
 export function videoLink(source: { vk: string } | { youtube: string }) {
   return "vk" in source ? source.vk : "https://youtu.be/" + source.youtube;
 }

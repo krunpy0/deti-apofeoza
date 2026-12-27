@@ -11,8 +11,11 @@ import { Cover } from "../../app/cover";
 import { Gallery } from "../../app/gallery";
 type ClipDraft = Pick<
   Content["media"]["videos"][number],
-  "id" | "image" | "caption" | "title"
-> & { url: string };
+  "id" | "caption" | "title"
+> & { url: string; image: Content["media"]["photos"][number]["image"] };
+function emptyImage() {
+  return { id: crypto.randomUUID(), src: "", width: 1, height: 1, alt: "" };
+}
 type Props = {
   draft: Content["media"];
   onDraft: (next: Content["media"]) => void;
@@ -31,7 +34,7 @@ export function Media({ draft, onDraft, dirty }: Props) {
   const key = photos ? "photos" : "videos";
   const list = draft[key];
   function move(i: number, d: number) {
-    const items = list.slice();
+    const items = [...list];
     items.splice(i + d, 0, ...items.splice(i, 1));
     onDraft({ ...draft, [key]: items });
   }
@@ -57,13 +60,7 @@ export function Media({ draft, onDraft, dirty }: Props) {
                   caption: "",
                   title: "",
                   url: "",
-                  image: {
-                    id: crypto.randomUUID(),
-                    src: "",
-                    width: 1,
-                    height: 1,
-                    alt: "",
-                  },
+                  image: emptyImage(),
                 })
               }
             >
@@ -97,6 +94,7 @@ export function Media({ draft, onDraft, dirty }: Props) {
               onClick={() =>
                 set({
                   ...x,
+                  image: x.image ?? emptyImage(),
                   title: "title" in x ? String(x.title) : "",
                   url: "title" in x ? videoLink(x) : "",
                 })
@@ -116,9 +114,15 @@ export function Media({ draft, onDraft, dirty }: Props) {
   };
   const exists = list.some((x) => x.id === id);
   const source = extract(item.url);
-  const clip = source && { id, caption, title, image, ...source };
+  const clip = source && {
+    id,
+    caption,
+    title,
+    ...(image.src ? { image } : {}),
+    ...source,
+  };
   const valid =
-    !!image.src &&
+    (!photos || !!image.src) &&
     (photos
       ? videoDetails.shape.caption.safeParse(caption).success
       : !!clip && videoDetails.safeParse({ id, caption, title }).success) &&
@@ -151,8 +155,20 @@ export function Media({ draft, onDraft, dirty }: Props) {
           value={caption}
           on={(caption) => update({ caption })}
         />
-        <Upload on={(next) => update({ image: { ...next, alt: image.alt } })} />
-        {!photos && (
+        {!photos && image.src && (
+          <button type="button" onClick={() => update({ image: emptyImage() })}>
+            Вернуть превью из видео
+          </button>
+        )}
+        <Upload
+          label={
+            photos
+              ? undefined
+              : "Своя обложка (необязательно) · JPG, PNG или WebP"
+          }
+          on={(next) => update({ image: { ...next, alt: image.alt } })}
+        />
+        {!photos && image.src && (
           <Field
             label="Описание изображения (необязательно, до 120 символов)"
             value={image.alt}
@@ -203,8 +219,10 @@ export function Media({ draft, onDraft, dirty }: Props) {
         />
       </section>
       <section>
-        {!image.src ? (
-          <p>Загрузите {photos ? "фото" : "обложку"} для просмотра.</p>
+        {photos && !image.src ? (
+          <p>Загрузите фото для просмотра.</p>
+        ) : !photos && !clip ? (
+          <p>Вставьте ссылку, чтобы увидеть превью видео.</p>
         ) : photos ? (
           <Gallery photos={[{ ...image, src: asset(image.src), caption }]} />
         ) : (

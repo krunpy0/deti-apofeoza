@@ -24,7 +24,7 @@ try {
       const key = u.pathname.match(/contents\/content\/(\w+)\.json/);
       const sha = "a".repeat(40);
       return r.fulfill({
-        json: key
+        json: u.pathname.includes("/actions/") ? { workflow_runs: [] } : key
           ? {
               content: Buffer.from(JSON.stringify(data[key[1]])).toString(
                 "base64",
@@ -176,7 +176,7 @@ try {
     await text.click();
     await text.fill("Новый текст");
     await p.getByText("Опубликовать", { exact: true }).click();
-    await p.getByText("Сохранено в Git", { exact: true }).waitFor();
+    await p.getByText(/Сохранено в Git/).waitFor();
     if (process.env.SHOTS)
       await p.screenshot({
         path: process.env.SHOTS + "/" + width + "-cms.png",

@@ -119,8 +119,13 @@ test("publish multiple media changes and uploads in one PUT", async () => {
   const photos = r.data.media.photos;
   assert.deepEqual(photos.slice(0, originalPhotos.length), originalPhotos);
   assert.deepEqual(
-    photos.slice(originalPhotos.length).map(({ id, image }) => [id, image.width]),
-    [[id1, 80], [id2, 90]],
+    photos
+      .slice(originalPhotos.length)
+      .map(({ id, image }) => [id, image.width]),
+    [
+      [id1, 80],
+      [id2, 90],
+    ],
   );
 });
 test("publish pages, events and media together in one PUT all", async () => {
@@ -140,7 +145,13 @@ test("publish pages, events and media together in one PUT all", async () => {
           {
             id: crypto.randomUUID(),
             caption: "Новое фото",
-            image: { id: picId, src: "upload", width: 1, height: 1, alt: "Фото" },
+            image: {
+              id: picId,
+              src: "upload",
+              width: 1,
+              height: 1,
+              alt: "Фото",
+            },
           },
         ],
       },
@@ -151,4 +162,34 @@ test("publish pages, events and media together in one PUT all", async () => {
   assert.equal(r.uploads.length, 1);
   assert.equal(r.data.pages.texts["footer.city"], "Челябинск");
   assert.equal(r.data.media.photos.at(-1)?.image.width, 60);
+});
+
+test("Pages waits for the public revision after deployment", async (t) => {
+  const sha = "a".repeat(40);
+  const git = github("test");
+  const runs: object[] = [];
+  let jobs: object[] = [];
+  let revision = "old";
+  t.mock.method(globalThis, "fetch", async (url: string, init: RequestInit) => {
+    if (url.endsWith("/main")) return Response.json({ sha });
+    if (url.includes("/runs?")) return Response.json({ workflow_runs: runs });
+    if (url.endsWith("/jobs")) return Response.json({ jobs });
+    assert.ok(url.includes("/revision.txt?"));
+    assert.equal(init.headers, undefined);
+    return new Response(revision);
+  });
+  assert.match(await git.get(sha), /ждём запуска/);
+  runs.push({ id: 1, status: "queued" });
+  assert.match(await git.get(sha), /очереди/);
+  runs[0] = { id: 1, status: "in_progress" };
+  jobs = [
+    { name: "build", steps: [{ name: "Run npm test", status: "in_progress" }] },
+  ];
+  assert.equal(await git.get(sha), "Запускаем проверки");
+  jobs.push({ name: "deploy", status: "in_progress" });
+  assert.equal(await git.get(sha), "Публикуем на GitHub Pages");
+  runs[0] = { status: "completed", conclusion: "success" };
+  assert.match(await git.get(sha), /проверяем версию/);
+  revision = sha + "\n";
+  assert.equal(await git.get(sha), "Изменения опубликованы на сайте");
 });

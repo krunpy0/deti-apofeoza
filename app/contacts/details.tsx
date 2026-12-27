@@ -1,5 +1,6 @@
 "use client";
 
+import { videoPoster } from "../../src/content/video-source";
 import Image from "next/image";
 import Link from "next/link";
 import { Text, useContent } from "../content";
@@ -30,7 +31,8 @@ export function Press() {
   const {
     data: { media },
   } = useContent();
-  const cover = media.videos.find((v) => v.id === media.featuredVideoId)?.image;
+  const video = media.videos.find((v) => v.id === media.featuredVideoId);
+  const cover = video && videoPoster(video);
   return (
     <div className="press-info">
       <p>

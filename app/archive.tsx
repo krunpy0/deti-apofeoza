@@ -3,6 +3,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { asset, type Content, type Show } from "../src/content/model";
 import { Gallery } from "./gallery";
+import { videoPoster } from "../src/content/video-source";
 import { Cover } from "./cover";
 
 type Videos = Content["media"]["videos"];
@@ -37,7 +38,7 @@ export function ArchiveCard({
   const dialog = useRef<HTMLDialogElement>(null);
   const [open, setOpen] = useState(false);
   const video = videos.find((v) => v.id === e.videoId);
-  const cover = e.images[0] ?? video?.image;
+  const cover = e.images[0] ?? (video && videoPoster(video));
   const date = showDate(e).slice(0, 10);
   const label =
     date.length === 10

@@ -25,6 +25,7 @@ jobs:
       - run: npm run lint
       - run: npm run build
       - run: node tests/export.mjs
+      - run: echo "$GITHUB_SHA" > out/revision.txt
       - uses: actions/upload-pages-artifact@v3
         with:
           path: out

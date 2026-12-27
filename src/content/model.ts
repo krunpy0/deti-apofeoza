@@ -72,9 +72,12 @@ export const image = z.strictObject({
 const item = { id, image, caption: line };
 const videoDetails = z.strictObject({ id, caption: line, title: line });
 export const video = z.union([
-  videoDetails.extend({ image, youtube: z.string().regex(/^[\w-]{11}$/) }),
   videoDetails.extend({
-    image,
+    image: image.optional(),
+    youtube: z.string().regex(/^[\w-]{11}$/),
+  }),
+  videoDetails.extend({
+    image: image.optional(),
     vk: z.string().transform((link, ctx) => {
       const embed = vkEmbedUrl(link);
       if (embed) return embed;
@@ -191,7 +194,12 @@ export const schema = z
   )
   .refine(({ events, media }) => {
     const ids = [...events.events, ...media.photos, ...media.videos].flatMap(
-      (x) => [x.id, ...("images" in x ? x.images : [x.image]).map((i) => i.id)],
+      (x) => [
+        x.id,
+        ...("images" in x ? x.images : x.image ? [x.image] : []).map(
+          (i) => i.id,
+        ),
+      ],
     );
     return ids.length === new Set(ids).size;
   }, "Повтор идентификатора");
@@ -199,7 +207,7 @@ export type Content = z.infer<typeof schema>;
 export function images(c: Content) {
   return [
     ...c.events.events.flatMap((e) => e.images),
-    ...[...c.media.photos, ...c.media.videos].map((v) => v.image),
+    ...[...c.media.photos, ...c.media.videos].flatMap((v) => v.image ?? []),
   ];
 }
 export function asset(src: string) {

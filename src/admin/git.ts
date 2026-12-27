@@ -1,4 +1,4 @@
-import { schema } from "../content/model";
+import { asset, schema } from "../content/model";
 import { check, change } from "./change";
 export const repository =
   process.env.NEXT_PUBLIC_GITHUB_REPOSITORY || "krunpy0/deti-apofeoza";
@@ -113,13 +113,45 @@ export function github(token: string) {
           id,
       )
     ).workflow_runs[0];
-    return !run
-      ? "Сохранено в Git"
-      : run.status !== "completed"
-        ? "Сборка"
-        : run.conclusion === "success"
-          ? "Опубликовано"
-          : "Ошибка публикации";
+    if (!run) return "Сохранено в Git · ждём запуска GitHub Actions";
+    if (run.status === "completed") {
+      if (run.conclusion === "cancelled") return "Публикация отменена";
+      if (run.conclusion !== "success") return "Ошибка публикации";
+      const response = await fetch(asset("/revision.txt") + "?v=" + id, {
+        cache: "no-store",
+        credentials: "omit",
+      });
+      if (!response.ok && response.status !== 404) throw Error();
+      return response.ok && (await response.text()).trim() === id
+        ? "Изменения опубликованы на сайте"
+        : "GitHub Pages обновлён · проверяем версию сайта";
+    }
+    if (run.status !== "in_progress") return "В очереди GitHub Actions";
+    const { jobs } = await api("actions/runs/" + run.id + "/jobs");
+    const deploy = jobs.find((job: { name: string }) => job.name === "deploy");
+    if (deploy)
+      return deploy.status === "waiting"
+        ? "Ожидаем подтверждения публикации"
+        : "Публикуем на GitHub Pages";
+    const build = jobs.find((job: { name: string }) => job.name === "build");
+    const step = build?.steps?.find(
+      (item: { status: string }) => item.status === "in_progress",
+    );
+    switch (step?.name) {
+      case "Run npm ci":
+        return "Устанавливаем зависимости";
+      case "Run npm run validate":
+        return "Проверяем содержимое сайта";
+      case "Run npm test":
+      case "Run npm run lint":
+        return "Запускаем проверки";
+      case "Run node tests/export.mjs":
+        return "Проверяем готовый сайт";
+      case "Run actions/upload-pages-artifact@v3":
+        return "Загружаем сборку";
+      default:
+        return "Собираем сайт";
+    }
   }
   return { read, save, get };
 }

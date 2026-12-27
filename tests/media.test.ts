@@ -3,7 +3,33 @@ import assert from "node:assert/strict";
 import { files } from "../src/server/files";
 import { change } from "../src/admin/change";
 import { youtube } from "../src/content/youtube";
-import { videoSource, videoLink } from "../src/content/video-source";
+import {
+  videoSource,
+  videoLink,
+  videoPoster,
+} from "../src/content/video-source";
+
+test("publish automatic covers without uploading files", async () => {
+  const c = files.read();
+  const common = { title: "Видео", caption: "Концерт" };
+  const videos = [
+    { ...common, id: crypto.randomUUID(), youtube: "EDUO0AhPJVY" },
+    { ...common, id: crypto.randomUUID(), vk: "https://vk.com/clip-123_456" },
+  ];
+  const result = await change(c, "PUT", "all", {
+    value: { media: { ...c.media, videos: [...videos, ...c.media.videos] } },
+  });
+  const [yt, vk] = result.data.media.videos;
+  assert.deepEqual(result.uploads, []);
+  assert.equal(
+    videoPoster(yt)?.src,
+    "https://i.ytimg.com/vi/EDUO0AhPJVY/hqdefault.jpg",
+  );
+  assert.equal(videoPoster(vk), undefined);
+  assert.ok("vk" in vk && vk.vk.endsWith("video_ext.php?oid=-123&id=456"));
+  const image = c.media.photos[0].image;
+  assert.equal(videoPoster({ ...yt, image }), image);
+});
 
 test("shared VK videos and clips survive editing and reopening", () => {
   for (const url of [
@@ -26,9 +52,12 @@ test("shared VK videos and clips survive editing and reopening", () => {
 test("shared YouTube videos, shorts and streams use the same player", () => {
   for (const path of ["shorts/", "live/", "embed/", "watch?v="]) {
     const suffix = path.includes("?") ? "&si=test" : "?si=test";
-    assert.deepEqual(videoSource("https://www.youtube.com/" + path + "EDUO0AhPJVY" + suffix), {
-      youtube: "EDUO0AhPJVY",
-    });
+    assert.deepEqual(
+      videoSource("https://www.youtube.com/" + path + "EDUO0AhPJVY" + suffix),
+      {
+        youtube: "EDUO0AhPJVY",
+      },
+    );
   }
 });
 
@@ -45,7 +74,6 @@ test("video URLs, reorder, replace featured clip before deletion", async () => {
     value: {
       id,
       title: v.title,
-      image: { ...v.image, id: crypto.randomUUID() },
       caption: v.caption,
       url: "https://youtu.be/EDUO0AhPJVY",
     },

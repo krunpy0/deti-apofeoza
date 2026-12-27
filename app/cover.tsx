@@ -1,5 +1,6 @@
 "use client";
 
+import { videoPoster } from "../src/content/video-source";
 import Image from "next/image";
 import { useState } from "react";
 
@@ -16,17 +17,19 @@ export function Cover({
     video ??
     media.videos.find((x) => x.id === media.featuredVideoId) ??
     media.videos[0];
+  const poster = videoPoster(v);
   const [playing, setPlaying] = useState(false);
 
   return (
     <div className="video">
-      {playing ? (
+      {playing || !poster ? (
         <iframe
           src={
             "vk" in v
-              ? v.vk + "&autoplay=1"
+              ? v.vk + (playing ? "&autoplay=1" : "&autoplay=0")
               : `https://www.youtube.com/embed/${v.youtube}?autoplay=1&rel=0`
           }
+          loading={playing ? "eager" : "lazy"}
           title={v.title}
           allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
           referrerPolicy="strict-origin-when-cross-origin"
@@ -40,10 +43,10 @@ export function Cover({
           aria-label={"Смотреть " + v.title}
         >
           <Image
-            src={asset(v.image.src)}
-            width={v.image.width}
-            height={v.image.height}
-            alt={v.image.alt}
+            src={asset(poster.src)}
+            width={poster.width}
+            height={poster.height}
+            alt={poster.alt}
             loading="eager"
           />
           <span className="play" aria-hidden="true">

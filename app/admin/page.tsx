@@ -21,6 +21,7 @@ const contactInputs = [
 ] as const;
 const tokenKey = repository + ":admin-token";
 
+const publicationKey = repository + ":publication";
 function remember(token?: string) {
   try {
     if (token) sessionStorage.setItem(tokenKey, token);
@@ -70,6 +71,12 @@ export default function Admin() {
       const snapshot = await client.read();
       set(snapshot);
       connect(client);
+      try {
+        const previous = sessionStorage.getItem(publicationKey);
+        if (previous && /^[a-f0-9]{40}$/.test(previous)) track(previous);
+      } catch {
+        // Storage is optional.
+      }
       if (!remember(token))
         report(
           "Хранилище вкладки недоступно. После обновления потребуется войти снова.",
@@ -104,21 +111,38 @@ export default function Admin() {
   useEffect(() => {
     if (!git || !publication) return;
     let live = true;
-    const timer = setInterval(async () => {
-      if (document.hidden) return;
+    let pending = false;
+    const poll = async () => {
+      if (document.hidden || pending || !live) return;
+      pending = true;
       try {
         const result = await git.get(publication);
-        if (live) {
-          show(result);
-          if (!["Сборка", "Сохранено в Git"].includes(result))
-            clearInterval(timer);
+        if (!live) return;
+        show(result);
+        if (
+          [
+            "Ошибка публикации",
+            "Публикация отменена",
+            "Изменения опубликованы на сайте",
+            "Заменено новой версией",
+          ].includes(result)
+        ) {
+          clearInterval(timer);
+          try {
+            sessionStorage.removeItem(publicationKey);
+          } catch {
+            /* Storage is optional. */
+          }
         }
       } catch {
-        clearInterval(timer);
         if (live)
-          show("Сохранено в Git. Проверьте публикацию в GitHub Actions.");
+          show("Сохранено в Git · статус недоступен, повторяем проверку");
+      } finally {
+        pending = false;
       }
-    }, 6000);
+    };
+    const timer = setInterval(poll, 6000);
+    void poll();
     return () => {
       live = false;
       clearInterval(timer);
@@ -194,7 +218,7 @@ export default function Admin() {
         ...mediaDraft,
         videos: mediaDraft.videos.map((v) => ({
           ...v,
-          image: stage(v.image, files),
+          image: v.image && stage(v.image, files),
         })),
         photos: mediaDraft.photos.map((p) => ({
           ...p,
@@ -229,7 +253,12 @@ export default function Admin() {
       set(next);
       reset();
       track(next.sha);
-      show("Сохранено в Git");
+      show("Сохранено в Git · ждём запуска GitHub Actions");
+      try {
+        sessionStorage.setItem(publicationKey, next.sha);
+      } catch {
+        /* Keep polling in memory. */
+      }
     } catch (e) {
       report(explain(e));
     } finally {
@@ -403,7 +432,25 @@ export default function Admin() {
           </div>
         </div>
         <div role="status">
-          {status} {message}{" "}
+          {status && publication && (
+            <>
+              {status} ·{" "}
+              <a
+                href={
+                  "https://github.com/" +
+                  repository +
+                  "/commit/" +
+                  publication +
+                  "/checks"
+                }
+                target="_blank"
+                rel="noreferrer"
+              >
+                GitHub Actions ↗
+              </a>
+            </>
+          )}{" "}
+          {message}{" "}
           {message && (
             <a href={asset("/admin/")} target="_blank" rel="noreferrer">
               Открыть редактор заново
